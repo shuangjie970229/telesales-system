@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* 背景与文字 */
+    --background: 210 20% 98%;
+    --foreground: 215 28% 17%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 17%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 28% 17%;
+
+    /* 主色调 */
+    --primary: 160 100% 36%;
+    --primary-foreground: 0 0% 100%;
+
+    /* 次要色 */
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 215 28% 17%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 218 11% 65%;
+
+    --accent: 160 80% 95%;
+    --accent-foreground: 160 100% 30%;
+
+    /* 语义色 */
+    --destructive: 350 89% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 25 95% 53%;
+    --warning-foreground: 0 0% 100%;
+
+    --info: 239 84% 67%;
+    --info-foreground: 0 0% 100%;
+
+    --success: 160 84% 39%;
+    --success-foreground: 0 0% 100%;
+
+    /* 边框与输入 */
+    --border: 220 14% 96%;
+    --input: 220 14% 96%;
+    --ring: 160 100% 36%;
+
+    /* 图表色板 */
+    --chart-1: 160 100% 36%;
+    --chart-2: 215 28% 17%;
+    --chart-3: 160 84% 39%;
+    --chart-4: 239 84% 67%;
+    --chart-5: 350 89% 60%;
+
+    /* 圆角 */
+    --radius: 1rem;
+    --radius-sm: 0.75rem;
+    --radius-md: 0.875rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
+
+    /* 字体 */
+    --font-sans: 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Roboto Mono', ui-monospace, monospace;
+    --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+
+    /* 阴影 */
+    --shadow-2xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.03);
+    --shadow-xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.03);
+    --shadow-sm: 0px 2px 8px 0px hsl(0 0% 0% / 0.04), 0px 1px 2px -1px hsl(0 0% 0% / 0.03);
+    --shadow-md: 0px 4px 16px 0px hsl(0 0% 0% / 0.06), 0px 2px 4px -1px hsl(0 0% 0% / 0.04);
+    --shadow-lg: 0px 8px 24px 0px hsl(0 0% 0% / 0.08), 0px 4px 6px -1px hsl(0 0% 0% / 0.04);
+    --shadow-xl: 0px 12px 32px 0px hsl(0 0% 0% / 0.1), 0px 8px 10px -1px hsl(0 0% 0% / 0.04);
+    --shadow-2xl: 0px 16px 48px 0px hsl(0 0% 0% / 0.14);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* 状态 Badge 配色 - 沟通状态 */
+.status-pending {
+  background: hsl(170 10% 94%);
+  color: hsl(170 10% 42%);
+  border-color: hsl(170 10% 85%);
+}
+.status-connected_interested {
+  background: hsl(152 45% 93%);
+  color: hsl(152 55% 28%);
+  border-color: hsl(152 40% 78%);
+}
+.status-connected_not_interested {
+  background: hsl(38 80% 92%);
+  color: hsl(30 65% 32%);
+  border-color: hsl(38 60% 75%);
+}
+.status-no_answer {
+  background: hsl(210 50% 93%);
+  color: hsl(210 55% 35%);
+  border-color: hsl(210 40% 78%);
+}
+.status-invalid_number {
+  background: hsl(0 65% 94%);
+  color: hsl(0 60% 38%);
+  border-color: hsl(0 50% 80%);
+}
+.status-rejected {
+  background: hsl(0 65% 94%);
+  color: hsl(0 60% 38%);
+  border-color: hsl(0 50% 80%);
+}
+
+/* 跟进状态 */
+.followup-pending {
+  background: hsl(220 14% 96%);
+  color: hsl(218 11% 45%);
+  border-color: hsl(220 14% 88%);
+}
+.followup-following {
+  background: hsl(210 50% 93%);
+  color: hsl(210 55% 35%);
+  border-color: hsl(210 40% 78%);
+}
+.followup-deal {
+  background: hsl(152 45% 93%);
+  color: hsl(152 55% 28%);
+  border-color: hsl(152 40% 78%);
+}
+.followup-lost {
+  background: hsl(0 65% 94%);
+  color: hsl(0 60% 38%);
+  border-color: hsl(0 50% 80%);
+}
+
+/* 角色 Badge 配色 */
+.role-telesales {
+  background: hsl(172 30% 94%);
+  color: hsl(172 52% 28%);
+  border-color: hsl(172 30% 80%);
+}
+.role-guide {
+  background: hsl(152 45% 93%);
+  color: hsl(152 55% 28%);
+  border-color: hsl(152 40% 78%);
+}
+.role-admin {
+  background: hsl(38 80% 92%);
+  color: hsl(38 65% 35%);
+  border-color: hsl(38 60% 75%);
+}
+.role-traffic {
+  background: hsl(280 30% 94%);
+  color: hsl(280 50% 40%);
+  border-color: hsl(280 30% 80%);
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(220 14% 85%);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 14% 75%);
+}
+
+/* 输入框移除数字 spinner */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}

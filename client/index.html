@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10b981" />
+    <title>电销客户管理系统</title>
+    <script>
+      // 检测 TRAE 预览网关会话过期
+      // 如果页面加载时收到 {"error":"missing session token"}，
+      // 说明网关会话已过期，显示友好提示而非原始 JSON
+      (function () {
+        // 检查当前页面是否被网关拦截（body 只包含 JSON 文本）
+        function checkGatewayBlock() {
+          // 如果 React 已渲染（#root 有子节点），说明应用正常加载
+          var root = document.getElementById('root');
+          if (root && root.children.length > 0) return;
+
+          // 检查 body 文本内容是否为网关错误
+          var bodyText = (document.body && document.body.textContent || '').trim();
+          if (bodyText.indexOf('"missing session token"') !== -1 ||
+              bodyText.indexOf('"missing session"') !== -1) {
+            document.title = '预览会话已过期';
+            document.body.innerHTML =
+              '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;' +
+              'background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,sans-serif;">' +
+              '<div style="background:#fff;border-radius:16px;padding:40px 48px;max-width:420px;' +
+              'text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.1);">' +
+              '<div style="font-size:48px;margin-bottom:16px;">⏱️</div>' +
+              '<h2 style="font-size:20px;font-weight:600;color:#1a1a1a;margin:0 0 12px;">预览会话已过期</h2>' +
+              '<p style="font-size:14px;color:#666;line-height:1.6;margin:0 0 24px;">' +
+              'TRAE 预览网关的会话因长时间未操作已自动过期。<br/>' +
+              '请在 TRAE 中重新点击「预览」按钮以恢复访问。</p>' +
+              '<button onclick="location.reload()" style="background:#10b981;color:#fff;border:none;' +
+              'border-radius:8px;padding:10px 32px;font-size:14px;font-weight:500;cursor:pointer;">刷新页面</button>' +
+              '</div></div>';
+          }
+        }
+
+        // 页面加载后检查（延迟以等待 React 渲染）
+        if (document.readyState === 'complete') {
+          setTimeout(checkGatewayBlock, 500);
+        } else {
+          window.addEventListener('load', function () {
+            setTimeout(checkGatewayBlock, 500);
+          });
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

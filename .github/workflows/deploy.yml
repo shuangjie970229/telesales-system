@@ -1,0 +1,88 @@
+# ============================================================
+#  GitHub Actions 自动部署（可选方案）
+#  适合：代码托管在 GitHub，push 后自动部署到服务器
+#
+#  使用方法：
+#  1. 在 GitHub 创建仓库，推送代码
+#  2. 在仓库 Settings → Secrets 添加：
+#     - SSH_HOST: 服务器 IP
+#     - SSH_USER: SSH 用户名
+#     - SSH_PORT: SSH 端口
+#     - SSH_KEY: 服务器 SSH 私钥
+#  3. push 代码到 main 分支即自动部署
+# ============================================================
+name: 部署到服务器
+
+on:
+  push:
+    branches: [main, master]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 SSH 密钥
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: 打包代码（排除数据文件）
+        run: |
+          tar czf /tmp/deploy.tar.gz \
+            --exclude='node_modules' \
+            --exclude='.git' \
+            --exclude='server/data' \
+            --exclude='server/uploads' \
+            --exclude='server/dist' \
+            --exclude='client/dist' \
+            server/ client/ deploy/
+
+      - name: 上传到服务器
+        run: |
+          scp -P ${{ secrets.SSH_PORT }} /tmp/deploy.tar.gz ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
+
+      - name: 远程部署
+        run: |
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash << 'EOF'
+          set -e
+          APP_DIR="/opt/telesales"
+          DB_PATH="$APP_DIR/server/data/app.db"
+          BACKUP_DIR="$APP_DIR/backups"
+          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+
+          mkdir -p "$BACKUP_DIR"
+
+          # 备份数据库
+          if [ -f "$DB_PATH" ]; then
+            sqlite3 "$DB_PATH" ".backup '$BACKUP_DIR/pre_update_$TIMESTAMP.db'"
+            gzip "$BACKUP_DIR/pre_update_$TIMESTAMP.db"
+          fi
+
+          # 解压代码
+          cd $APP_DIR
+          tar xzf /tmp/deploy.tar.gz
+          rm -f /tmp/deploy.tar.gz
+
+          # 安装依赖 + 构建
+          cd $APP_DIR/server && npm install && npm run build
+          cd $APP_DIR/client && npm install && npm run build
+
+          # 热重载
+          cd $APP_DIR/server
+          pm2 reload ecosystem.config.js --update-env || pm2 restart telesales-server
+          pm2 save
+
+          # 健康检查
+          sleep 2
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/)
+          if [ "$HTTP_CODE" != "200" ] && [ "$HTTP_CODE" != "401" ]; then
+            echo "部署失败，执行回滚..."
+            bash $APP_DIR/deploy/rollback.sh
+            exit 1
+          fi
+          echo "部署成功！"
+          EOF
