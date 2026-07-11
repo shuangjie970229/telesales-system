@@ -228,7 +228,7 @@ export const quotationsApi = {
   share: (id: string) =>
     apiPost<{ shareToken: string; shareUrl: string }>(`/api/quotations/${id}/share`, {}),
   getShared: (token: string) =>
-    apiGet<any>(`/api/quotations/share/${token}`),
+    apiGet<any>(`/api/quotations/share/${token}`, undefined, { silentError: true }),
 }
 
 // ============ 报价单模板 ============

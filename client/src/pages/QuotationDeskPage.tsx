@@ -1,6 +1,5 @@
 import * as React from 'react'
 import {
-  Copy,
   Download,
   Eye,
   FileText,
@@ -13,18 +12,13 @@ import {
   Plus,
   Search,
   Send,
-  Share2,
   ShoppingCart,
-  Store,
   Trash2,
   User,
   Users,
   Wrench,
   X,
   Check,
-  ChevronUp,
-  ChevronDown,
-  ExternalLink,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
@@ -74,8 +68,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 import { motion, AnimatePresence } from 'framer-motion'
 import { QuotationDocument, TEMPLATE_OPTIONS, preloadImages } from '@/components/QuotationDocument'
 import type { TemplateStyle } from '@/components/QuotationDocument'
@@ -95,6 +87,25 @@ const STATUS_ACCENTS: Record<IQuotation['status'], string> = {
   viewed: 'border-l-amber-400',
   deal: 'border-l-emerald-400',
   expired: 'border-l-rose-400',
+}
+
+// 价格级别颜色常量
+const PRICE_LEVEL_COLORS: Record<string, string> = {
+  normal: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+  warning: 'bg-amber-50 text-amber-600 border-amber-100',
+  critical: 'bg-rose-50 text-rose-600 border-rose-100',
+}
+
+const PRICE_LEVEL_LABELS: Record<string, string> = {
+  normal: '正常',
+  warning: '待审批',
+  critical: '限价审批',
+}
+
+const PRICE_LEVEL_ACCENTS: Record<string, string> = {
+  normal: 'border-l-emerald-400',
+  warning: 'border-l-amber-400',
+  critical: 'border-l-rose-400',
 }
 
 type QuotationItemDraft = {
@@ -392,142 +403,6 @@ function CustomerSelectDialog({
   )
 }
 
-// ============ 分享链接弹窗 ============
-
-function ShareDialog({
-  open,
-  onOpenChange,
-  quotation,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  quotation: IQuotation | null
-}) {
-  const [loading, setLoading] = React.useState(false)
-  const [shareUrl, setShareUrl] = React.useState('')
-  const [copied, setCopied] = React.useState(false)
-
-  React.useEffect(() => {
-    if (open && quotation) {
-      setLoading(true)
-      setShareUrl('')
-      quotationsApi.share(quotation.id)
-        .then((res) => {
-          // 用前端当前域名构建完整分享链接，确保微信等环境可正常打开
-          const token = res.shareToken
-          const fullUrl = `${window.location.origin}/q/${token}`
-          setShareUrl(fullUrl)
-        })
-        .catch(() => {
-          toast.error('生成分享链接失败')
-        })
-        .finally(() => setLoading(false))
-    }
-  }, [open, quotation])
-
-  const handleCopy = async () => {
-    if (!shareUrl) return
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-      setCopied(true)
-      toast.success('链接已复制')
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast.error('复制失败，请手动复制')
-    }
-  }
-
-  const handleOpen = () => {
-    if (shareUrl) {
-      window.open(shareUrl, '_blank')
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md">
-              <Share2 className="h-4 w-4" />
-            </div>
-            分享报价单
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 py-2">
-          <p className="text-sm text-muted-foreground">
-            生成专属分享链接，发送给客户即可查看报价单详情。
-          </p>
-
-          <div className="rounded-xl border border-border bg-muted/30 p-4">
-            {loading ? (
-              <div className="flex items-center gap-3">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">正在生成分享链接...</span>
-              </div>
-            ) : shareUrl ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-muted-foreground mb-1">分享链接</p>
-                    <div className="flex items-center gap-2 rounded-lg bg-background border border-border px-3 py-2">
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm font-mono text-foreground truncate">
-                        {shareUrl}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={handleCopy}
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
-                        已复制
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 mr-1.5" />
-                        复制链接
-                      </>
-                    )}
-                  </Button>
-                  <Button size="sm" className="flex-1" onClick={handleOpen}>
-                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                    打开预览
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-100 p-3">
-            <span className="text-amber-500 mt-0.5">💡</span>
-            <div className="text-xs text-amber-700 space-y-0.5">
-              <p className="font-medium">温馨提示</p>
-              <p className="text-amber-600">
-                链接默认永久有效，客户可随时查看报价单详情。
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            关闭
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 // ============ 报价单列表卡片 ============
 
 function QuotationCard({
@@ -535,78 +410,88 @@ function QuotationCard({
   onView,
   onCopy,
   onExport,
-  onShare,
   onDelete,
   isAdmin,
 }: {
   quotation: IQuotation
   onView: () => void
   onCopy: () => void
-  onExport: (format: 'pdf' | 'png') => void
-  onShare: () => void
+  onExport: (format: 'pdf' | 'excel' | 'png') => void
   onDelete: () => void
   isAdmin: boolean
 }) {
   return (
     <Card
       className={cn(
-        'group relative h-full overflow-hidden border border-border/50 border-l-[3px] bg-card shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-black/[0.04] hover:border-border',
-        STATUS_ACCENTS[quotation.status],
+        'group relative overflow-hidden border border-border/50 border-l-[3px] bg-card shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-black/[0.04]',
+        PRICE_LEVEL_ACCENTS[quotation.priceLevel || 'normal'],
       )}
     >
-      <div className="p-5">
-        {/* 顶部：报价单号 + 日期 + 状态 */}
+      <div className="p-4">
+        {/* 顶部：客户名 + 状态 */}
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/50 text-muted-foreground ring-1 ring-border/40 transition-colors duration-300 group-hover:bg-primary/10 group-hover:text-primary group-hover:ring-primary/20">
-              <FileText className="h-[18px] w-[18px]" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <User className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-sm font-semibold text-foreground truncate tracking-tight">{quotation.quotationNo}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{formatDate(quotation.createdAt)}</p>
+              <p className="text-sm font-semibold text-foreground truncate">{quotation.customerName || '未命名客户'}</p>
+              <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{quotation.quotationNo}</p>
             </div>
           </div>
-          <Badge variant="outline" className={cn('shrink-0 border font-medium', STATUS_COLORS[quotation.status])}>
-            {QUOTATION_STATUS_LABELS[quotation.status]}
-          </Badge>
-        </div>
-
-        {/* 客户信息 */}
-        <div className="mt-4 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <User className="h-3.5 w-3.5 text-muted-foreground/70" />
-            <span className="text-sm font-medium text-foreground truncate">{quotation.customerName || '未命名客户'}</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Badge variant="outline" className={cn('border font-medium text-[10px]', STATUS_COLORS[quotation.status])}>
+              {QUOTATION_STATUS_LABELS[quotation.status]}
+            </Badge>
+            {quotation.priceLevel && quotation.priceLevel !== 'normal' && (
+              <Badge variant="outline" className={cn('shrink-0 border font-medium text-[10px]', PRICE_LEVEL_COLORS[quotation.priceLevel])}>
+                {PRICE_LEVEL_LABELS[quotation.priceLevel]}
+              </Badge>
+            )}
+            {quotation.approvalStatus === 'pending' && (
+              <Badge variant="outline" className="shrink-0 border border-amber-200 bg-amber-50 text-amber-600 font-medium text-[10px]">
+                待审批
+              </Badge>
+            )}
+            {quotation.approvalStatus === 'approved' && (
+              <Badge variant="outline" className="shrink-0 border border-emerald-200 bg-emerald-50 text-emerald-600 font-medium text-[10px]">
+                已批准
+              </Badge>
+            )}
+            {quotation.approvalStatus === 'rejected' && (
+              <Badge variant="outline" className="shrink-0 border border-rose-200 bg-rose-50 text-rose-600 font-medium text-[10px]">
+                已拒绝
+              </Badge>
+            )}
           </div>
-          {quotation.customerPhone && (
-            <div className="flex items-center gap-2 pl-[22px]">
-              <span className="font-mono text-xs text-muted-foreground">{quotation.customerPhone}</span>
-            </div>
-          )}
         </div>
 
-        {/* 价格区域 - 简洁有力 */}
-        <div className="mt-5 pt-4 border-t border-border/50">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground font-medium">成交金额</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-foreground font-mono">
-            {formatCurrency(quotation.finalPrice)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">导购：{quotation.guideName}</p>
+        {/* 价格区域 */}
+        <div className="mt-3 pt-3 border-t border-border/50">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">报价金额</p>
+          <div className="flex items-baseline gap-2 mt-0.5">
+            <p className="text-xl font-bold tracking-tight text-primary font-mono">
+              {formatCurrency(quotation.finalPrice)}
+            </p>
+            {quotation.totalListPrice > quotation.finalPrice && (
+              <span className="text-xs text-muted-foreground line-through font-mono">
+                {formatCurrency(quotation.totalListPrice)}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[10px] text-muted-foreground">{formatDate(quotation.createdAt)} · {quotation.guideName}</p>
         </div>
       </div>
 
-      {/* 操作按钮 - 图标化，更精致 */}
+      {/* 操作按钮 */}
       <div className="flex items-center border-t border-border/50 bg-muted/20">
-        <Button variant="ghost" className="flex-1 h-11 rounded-none px-0 text-muted-foreground hover:text-foreground hover:bg-muted/60" onClick={onView} title="查看">
+        <Button variant="ghost" className="flex-1 h-10 rounded-none px-0 text-muted-foreground hover:text-foreground hover:bg-muted/60" onClick={onView} title="查看">
           <Eye className="h-4 w-4" />
         </Button>
-        <div className="w-px h-5 bg-border/50" />
-        <Button variant="ghost" className="flex-1 h-11 rounded-none px-0 text-muted-foreground hover:text-foreground hover:bg-muted/60" onClick={onShare} title="分享">
-          <Share2 className="h-4 w-4" />
-        </Button>
-        <div className="w-px h-5 bg-border/50" />
+        <div className="w-px h-4 bg-border/50" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex-1 h-11 rounded-none px-0 text-muted-foreground hover:text-foreground hover:bg-muted/60" title="导出">
+            <Button variant="ghost" className="flex-1 h-10 rounded-none px-0 text-muted-foreground hover:text-foreground hover:bg-muted/60" title="导出">
               <Download className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -614,6 +499,10 @@ function QuotationCard({
             <DropdownMenuItem onClick={() => onExport('pdf')}>
               <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
               导出 PDF
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onExport('excel')}>
+              <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+              导出 Excel
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onExport('png')}>
               <ImageIcon className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
@@ -623,8 +512,8 @@ function QuotationCard({
         </DropdownMenu>
         {isAdmin && (
           <>
-            <div className="w-px h-5 bg-border/50" />
-            <Button variant="ghost" className="flex-1 h-11 rounded-none px-0 text-destructive hover:text-destructive hover:bg-destructive/5" onClick={onDelete} title="删除">
+            <div className="w-px h-4 bg-border/50" />
+            <Button variant="ghost" className="flex-1 h-10 rounded-none px-0 text-destructive hover:text-destructive hover:bg-destructive/5" onClick={onDelete} title="删除">
               <Trash2 className="h-4 w-4" />
             </Button>
           </>
@@ -649,13 +538,14 @@ function ViewQuotationDialog({
   onStatusChange: () => void
   isAdmin: boolean
 }) {
+  const isMobile = useIsMobile()
   const [detail, setDetail] = React.useState<IQuotation | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [storeInfo, setStoreInfo] = React.useState<{ name: string; address: string; phone?: string | null } | null>(null)
   const [exporting, setExporting] = React.useState<string | null>(null)
-  const [shareOpen, setShareOpen] = React.useState(false)
   const [showDealConfirm, setShowDealConfirm] = React.useState(false)
   const [confirmingDeal, setConfirmingDeal] = React.useState(false)
+  const [approving, setApproving] = React.useState(false)
   const [template, setTemplate] = React.useState<TemplateStyle>('minimal')
   const quoteRef = React.useRef<HTMLDivElement>(null)
   const exportRef = React.useRef<HTMLDivElement>(null)
@@ -725,20 +615,44 @@ function ViewQuotationDialog({
     }
   }
 
+  const handleApprove = async (approved: boolean) => {
+    if (!data) return
+    setApproving(true)
+    try {
+      const token = sessionStorage.getItem('telesales_token')
+      const response = await fetch(`/api/quotations/${data.id}/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ approved, remark: '' }),
+      })
+      if (!response.ok) throw new Error('审批失败')
+      toast.success(approved ? '已批准' : '已拒绝')
+      onStatusChange()
+      onClose()
+    } catch {
+      toast.error('操作失败')
+    } finally {
+      setApproving(false)
+    }
+  }
+
   const handleExportPDF = async () => {
     if (!data) return
     setExporting('pdf')
     try {
-      // 使用离屏容器渲染，确保所见即所得
       const exportContainer = document.getElementById('quotation-export-container')
       if (!exportContainer) {
         toast.error('导出容器未找到')
         return
       }
-      // 等待图片加载
       await preloadImages(exportContainer)
       await new Promise((resolve) => setTimeout(resolve, 200))
 
+      const { default: html2canvas } = await import('html2canvas')
+      const { default: jsPDF } = await import('jspdf')
       const canvas = await html2canvas(exportContainer, {
         scale: 2,
         useCORS: true,
@@ -757,22 +671,54 @@ function ViewQuotationDialog({
       const scaledHeight = imgHeight * ratio
 
       if (scaledHeight <= pdfHeight) {
+        // 单页 - 直接放入
         pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, scaledHeight)
       } else {
-        // 分页处理
-        let heightLeft = scaledHeight
-        let position = 0
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, scaledHeight)
-        heightLeft -= pdfHeight
-        while (heightLeft > 0) {
-          position = heightLeft - scaledHeight
-          pdf.addPage()
-          pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, scaledHeight)
-          heightLeft -= pdfHeight
+        // 多页 - 按页切割图片，避免空白页
+        const pageCanvas = document.createElement('canvas')
+        const pageCtx = pageCanvas.getContext('2d')!
+        const pageHeightPx = Math.ceil(pdfHeight / ratio)
+        const totalPages = Math.ceil(imgHeight / pageHeightPx)
+
+        for (let i = 0; i < totalPages; i++) {
+          const startY = i * pageHeightPx
+          const sliceHeight = Math.min(pageHeightPx, imgHeight - startY)
+          pageCanvas.width = imgWidth
+          pageCanvas.height = sliceHeight
+          pageCtx.fillStyle = '#ffffff'
+          pageCtx.fillRect(0, 0, imgWidth, sliceHeight)
+          pageCtx.drawImage(canvas, 0, startY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight)
+          const pageData = pageCanvas.toDataURL('image/png')
+          if (i > 0) pdf.addPage()
+          pdf.addImage(pageData, 'PNG', 0, 0, pdfWidth, sliceHeight * ratio)
         }
       }
       pdf.save(`报价单_${data.quotationNo}.pdf`)
       toast.success('PDF 已导出')
+    } catch {
+      toast.error('导出失败，请重试')
+    } finally {
+      setExporting(null)
+    }
+  }
+
+  const handleExportExcel = async () => {
+    if (!data) return
+    setExporting('excel')
+    try {
+      const token = sessionStorage.getItem('telesales_token')
+      const response = await fetch(`/api/quotations/${data.id}/export?format=excel`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!response.ok) throw new Error('导出失败')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `报价单_${data.quotationNo}.xls`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Excel 已导出')
     } catch {
       toast.error('导出失败，请重试')
     } finally {
@@ -792,6 +738,7 @@ function ViewQuotationDialog({
       await preloadImages(exportContainer)
       await new Promise((resolve) => setTimeout(resolve, 200))
 
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(exportContainer, {
         scale: 2,
         useCORS: true,
@@ -832,6 +779,7 @@ function ViewQuotationDialog({
       // 只截取安装图部分
       const installSection = exportContainer.querySelector('[data-install-section]') as HTMLElement
       const target = installSection || exportContainer
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(target, {
         scale: 2,
         useCORS: true,
@@ -855,7 +803,7 @@ function ViewQuotationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-hidden p-0">
+        <DialogContent hideClose className="p-0 overflow-hidden flex flex-col h-[100dvh] max-h-[100dvh] w-full max-w-none rounded-none sm:h-auto sm:max-h-[92vh] sm:max-w-4xl sm:rounded-2xl">
           <DialogHeader className="px-6 pt-5 pb-4 border-b border-border flex flex-row items-center justify-between bg-muted/20">
             <DialogTitle className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md">
@@ -874,15 +822,6 @@ function ViewQuotationDialog({
               </div>
             </DialogTitle>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShareOpen(true)}
-                className="border-border"
-              >
-                <Share2 className="h-3.5 w-3.5 mr-1.5" />
-                分享
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -900,6 +839,10 @@ function ViewQuotationDialog({
                     <FileText className="h-4 w-4 mr-2 text-muted-foreground" />
                     导出为 PDF
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportExcel}>
+                    <FileText className="h-4 w-4 mr-2 text-muted-foreground" />
+                    导出为 Excel
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExportPNG}>
                     <ImageIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                     导出为图片
@@ -913,36 +856,41 @@ function ViewQuotationDialog({
             </div>
           </DialogHeader>
 
-          <ScrollArea className="max-h-[calc(92vh-180px)]">
+          <div className="overflow-y-auto flex-1 min-h-0 sm:flex-initial sm:max-h-[calc(92vh-180px)]">
             {loading && !data ? (
               <div className="p-8">
                 <Skeleton className="h-96 rounded-xl" />
               </div>
             ) : !data ? null : (
               <div className="p-6">
-                {/* 模板选择器 */}
-                <div className="mb-4 flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">模板风格：</span>
-                  {TEMPLATE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => setTemplate(opt.value)}
-                      className={cn(
-                        'rounded-lg px-3 py-1.5 text-xs font-medium transition-all',
-                        template === opt.value
-                          ? 'bg-primary text-primary-foreground shadow-sm'
-                          : 'bg-muted text-muted-foreground hover:bg-muted/80',
-                      )}
-                      title={opt.desc}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                {/* 模板选择器 - 颜色按钮 */}
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="text-xs font-medium text-muted-foreground shrink-0">风格</span>
+                  <div className="flex items-center gap-2">
+                    {TEMPLATE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => setTemplate(opt.value)}
+                        className={cn(
+                          'h-8 w-8 rounded-full transition-all duration-200 ring-2 ring-offset-2',
+                          template === opt.value
+                            ? 'ring-primary scale-110 shadow-md'
+                            : 'ring-transparent hover:scale-105',
+                        )}
+                        style={{ backgroundColor: opt.color }}
+                        title={opt.label}
+                        aria-label={opt.label}
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 {/* 预览区域 - 所见即所得 */}
-                <div className="flex justify-center overflow-x-auto bg-muted/20 rounded-xl p-4">
-                  <div style={{ transform: 'scale(0.75)', transformOrigin: 'top center', marginBottom: '-25%' }}>
+                <div className="flex justify-center overflow-auto bg-muted/20 rounded-xl p-2 sm:p-4">
+                  <div style={{
+                    transform: isMobile ? 'scale(0.42)' : 'scale(0.75)',
+                    transformOrigin: 'top center',
+                  }}>
                     <QuotationDocument
                       data={data}
                       storeInfo={storeInfo}
@@ -953,7 +901,7 @@ function ViewQuotationDialog({
                 </div>
               </div>
             )}
-          </ScrollArea>
+          </div>
 
           {/* 离屏导出容器 - 固定794px宽度，不受Dialog影响 */}
           {data && (
@@ -977,7 +925,29 @@ function ViewQuotationDialog({
           )}
 
           <div className="px-6 py-4 border-t border-border bg-muted/20 flex items-center justify-between">
-            <Button variant="outline" onClick={onClose} className="border-border">关闭</Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={onClose} className="border-border">关闭</Button>
+              {data?.approvalStatus === 'pending' && isAdmin && (
+                <>
+                  <Button
+                    variant="outline"
+                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                    onClick={() => handleApprove(false)}
+                    disabled={approving}
+                  >
+                    拒绝
+                  </Button>
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => handleApprove(true)}
+                    disabled={approving}
+                  >
+                    {approving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                    批准报价
+                  </Button>
+                </>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               {data && data.status === 'draft' && (
                 <Button
@@ -1045,12 +1015,6 @@ function ViewQuotationDialog({
           </div>
         </DialogContent>
       </Dialog>
-
-      <ShareDialog
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        quotation={data}
-      />
     </>
   )
 }
@@ -1070,7 +1034,7 @@ function QuotationEditor({
 }) {
   const { account } = useAuth()
   const isMobile = useIsMobile()
-  const [summaryOpen, setSummaryOpen] = React.useState(false)
+  const [cartOpen, setCartOpen] = React.useState(false)
 
   const [customerName, setCustomerName] = React.useState('')
   const [customerPhone, setCustomerPhone] = React.useState('')
@@ -1085,6 +1049,7 @@ function QuotationEditor({
   const [subsidyRate, setSubsidyRate] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [sending, setSending] = React.useState(false)
+  const [priceWarning, setPriceWarning] = React.useState<'normal' | 'warning' | 'critical' | null>(null)
 
   // 产品浏览
   const [productKeyword, setProductKeyword] = React.useState('')
@@ -1261,6 +1226,42 @@ function QuotationEditor({
     return true
   }
 
+  // 前端预计算价格级别（用于发送前提醒）
+  const calculateClientPriceLevel = (): 'normal' | 'warning' | 'critical' => {
+    const guidePriceTotal = items.reduce((sum, item) => sum + (Number(item.guidePrice) || 0) * (Number(item.quantity) || 1), 0)
+    const listPriceTotal = items.reduce((sum, item) => sum + (Number(item.listPrice) || 0) * (Number(item.quantity) || 1), 0)
+
+    if (finalPrice < guidePriceTotal) {
+      return 'critical'
+    }
+    // 默认门店折扣85折
+    const storeFloor = listPriceTotal * 0.85
+    if (finalPrice < storeFloor) {
+      return 'warning'
+    }
+    return 'normal'
+  }
+
+  const doSend = async () => {
+    setPriceWarning(null)
+    setSending(true)
+    try {
+      const payload = buildPayload('sent')
+      if (editingId) {
+        await quotationsApi.update(editingId, payload)
+        toast.success('报价单已发送')
+      } else {
+        await quotationsApi.create(payload)
+        toast.success('报价单已创建并发送')
+      }
+      onSaved()
+    } catch {
+      /* ignored */
+    } finally {
+      setSending(false)
+    }
+  }
+
   const handleSaveDraft = async () => {
     if (!validate()) return
     setSaving(true)
@@ -1281,7 +1282,7 @@ function QuotationEditor({
     }
   }
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (!validate()) return
     if (!customerName.trim()) {
       toast.error('请填写客户姓名')
@@ -1291,22 +1292,13 @@ function QuotationEditor({
       toast.error('请填写客户电话')
       return
     }
-    setSending(true)
-    try {
-      const payload = buildPayload('sent')
-      if (editingId) {
-        await quotationsApi.update(editingId, payload)
-        toast.success('报价单已发送')
-      } else {
-        await quotationsApi.create(payload)
-        toast.success('报价单已创建并发送')
-      }
-      onSaved()
-    } catch {
-      /* ignored */
-    } finally {
-      setSending(false)
+
+    const level = calculateClientPriceLevel()
+    if (level !== 'normal') {
+      setPriceWarning(level)
+      return
     }
+    doSend()
   }
 
   const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder)
@@ -1773,74 +1765,107 @@ function QuotationEditor({
     </div>
   )
 
-  return isMobile ? (
-    // ========== 移动端：上下堆叠 + 底部固定汇总栏 ==========
+  return (
+    <>
+    {isMobile ? (
+    // ========== 移动端：上下堆叠 + 悬浮购物车按钮 ==========
     <div className="flex flex-col h-[calc(100vh-8rem)] -mx-4">
       {/* 产品选择区 */}
       <div className="flex-1 min-h-0 flex flex-col px-4 pb-3 overflow-hidden">
         {productSelectionArea}
       </div>
 
-      {/* 底部固定汇总栏 */}
-      <div className="shrink-0 border-t border-border/60 bg-background/95 shadow-[0_-8px_24px_-8px_rgba(0,0,0,0.12)] backdrop-blur-xl">
-        {/* 顶部拖拽指示条 */}
-        <div className="flex justify-center pt-2">
-          <span className="h-1 w-9 rounded-full bg-border/80" />
-        </div>
-
-        {/* 收起态：已选数量 + 总价 + 展开按钮 */}
-        <button
-          type="button"
-          onClick={() => setSummaryOpen((v) => !v)}
-          className="w-full flex items-center justify-between px-4 py-2.5"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
-              <ShoppingCart className="h-[18px] w-[18px]" />
-              {items.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-background">
-                  {items.length}
-                </span>
-              )}
-            </div>
-            <div className="text-left min-w-0">
-              <p className="text-[11px] text-muted-foreground">
-                已选 {items.length} 件 · 到手价
-              </p>
-              <p className="text-base font-black bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent font-mono truncate">
-                {formatCurrency(finalPrice)}
-              </p>
-            </div>
-          </div>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-transform duration-300" style={{ transform: summaryOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>
-            <ChevronUp className="h-4 w-4" />
+      {/* 悬浮购物车按钮（FAB）- 定位在右下角，避开底部导航 */}
+      <button
+        type="button"
+        onClick={() => setCartOpen(true)}
+        className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-90"
+        aria-label="查看购物车"
+      >
+        <ShoppingCart className="h-6 w-6" />
+        {items.length > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-background">
+            {items.length}
           </span>
-        </button>
+        )}
+      </button>
 
-        {/* 展开态：客户 / 商品 / 价格明细（平滑展开动画） */}
-        <AnimatePresence initial={false}>
-          {summaryOpen && (
+      {/* 底部弹出面板（BottomSheet） */}
+      <AnimatePresence>
+        {cartOpen && (
+          <>
+            {/* 遮罩层 */}
             <motion.div
-              key="summary-content"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
-              className="overflow-hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-x-0 top-0 bottom-14 z-40 bg-black/40 backdrop-blur-sm"
+              onClick={() => setCartOpen(false)}
+            />
+            {/* 面板 */}
+            <motion.div
+              initial={{ y: 'calc(100% + 3.5rem)' }}
+              animate={{ y: 0 }}
+              exit={{ y: 'calc(100% + 3.5rem)' }}
+              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+              className="fixed inset-x-0 top-0 bottom-14 z-50 flex flex-col bg-background"
             >
-              <div className="max-h-[55vh] overflow-y-auto border-t border-border/60">
-                {summaryHeaderBlock}
-                {customerInfoBlock}
+              {/* 拖拽指示条 */}
+              <div className="shrink-0 pt-2.5">
+                <div className="mx-auto h-1 w-10 rounded-full bg-border" />
+              </div>
+
+              {/* 标题栏 */}
+              <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
+                    <ShoppingCart className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-foreground">购物车</h3>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      已选 {items.length} 件 · 到手价 {formatCurrency(finalPrice)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {items.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50"
+                      onClick={() => setItems([])}
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      清空
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={() => setCartOpen(false)}
+                    aria-label="关闭"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* 可滚动内容：已选商品 / 客户信息 / 价格汇总 */}
+              <div className="flex-1 min-h-0 overflow-y-auto">
                 {itemsListBlock}
+                {customerInfoBlock}
                 {priceSummaryBlock}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
-        {/* 操作按钮（始终可见） */}
-        {actionButtonsBlock}
-      </div>
+              {/* 操作按钮 */}
+              {actionButtonsBlock}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* 客户选择对话框 */}
       <CustomerSelectDialog
@@ -1877,6 +1902,30 @@ function QuotationEditor({
         />
       </div>
     </div>
+    )}
+
+    {/* 低价提醒对话框 */}
+    <AlertDialog open={priceWarning !== null} onOpenChange={(open) => !open && setPriceWarning(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {priceWarning === 'critical' ? '低于最低限价提醒' : '报价权限提醒'}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {priceWarning === 'critical'
+              ? '当前报价已低于最低限价，需要老板同意后方可报价。确定要继续吗？'
+              : '当前报价已超出您的报价权限，请和所在门店店长申请报价权限后再进行报价。是否已和店长申请优惠价格？'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setPriceWarning(null)}>取消报价</AlertDialogCancel>
+          <AlertDialogAction onClick={doSend}>
+            {priceWarning === 'critical' ? '确定继续' : '是，继续报价'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   )
 }
 
@@ -1902,8 +1951,6 @@ export default function QuotationDeskPage() {
 
   const [viewQuotation, setViewQuotation] = React.useState<IQuotation | null>(null)
   const [viewOpen, setViewOpen] = React.useState(false)
-  const [shareQuotation, setShareQuotation] = React.useState<IQuotation | null>(null)
-  const [shareOpen, setShareOpen] = React.useState(false)
   const [delQuotation, setDelQuotation] = React.useState<IQuotation | null>(null)
   const [delOpen, setDelOpen] = React.useState(false)
   const [delLoading, setDelLoading] = React.useState(false)
@@ -1955,28 +2002,36 @@ export default function QuotationDeskPage() {
     }
   }
 
-  const handleExport = async (id: string, format: 'pdf' | 'png') => {
-    // 先打开详情对话框，然后自动导出
-    setViewQuotation(null)
-    try {
-      const detail = await quotationsApi.detail(id)
-      setViewQuotation(detail)
-      setViewOpen(true)
-      // 延迟一下等待 DOM 渲染
-      setTimeout(() => {
-        const quoteEl = document.querySelector('[data-quote-export]') as HTMLElement
-        if (quoteEl && format === 'pdf') {
-          // 由对话框内的导出按钮处理
-        }
-      }, 500)
-    } catch {
-      toast.error('获取报价单详情失败')
+  const handleExport = async (id: string, format: 'pdf' | 'excel' | 'png') => {
+    if (format === 'excel') {
+      // Excel 直接调用服务端 API
+      try {
+        const token = sessionStorage.getItem('telesales_token')
+        const response = await fetch(`/api/quotations/${id}/export?format=excel`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        if (!response.ok) throw new Error('导出失败')
+        const blob = await response.blob()
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `报价单.xls`
+        link.click()
+        URL.revokeObjectURL(url)
+        toast.success('Excel 已导出')
+      } catch {
+        toast.error('导出失败，请重试')
+      }
+    } else {
+      // PDF 和 PNG 需要先打开详情对话框，再由详情页的导出按钮处理
+      try {
+        const detail = await quotationsApi.detail(id)
+        setViewQuotation(detail)
+        setViewOpen(true)
+      } catch {
+        toast.error('获取报价单详情失败')
+      }
     }
-  }
-
-  const handleShare = (q: IQuotation) => {
-    setShareQuotation(q)
-    setShareOpen(true)
   }
 
   const handleDelete = async () => {
@@ -2025,18 +2080,47 @@ export default function QuotationDeskPage() {
           <h1 className={cn('font-black text-foreground tracking-tight', isMobile ? 'text-xl' : 'text-2xl')}>报价台</h1>
           {!isMobile && <p className="text-sm text-muted-foreground mt-1">管理所有报价单</p>}
         </div>
-        {tab === 'list' && (
-          <Button
-            onClick={() => {
-              setEditingId(null)
-              setTab('editor')
-            }}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 rounded-xl h-10 px-5"
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            新建报价
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {tab === 'list' && isMobile && (
+            <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-lg">
+              <button
+                onClick={() => setViewMode('card')}
+                className={cn(
+                  'h-8 w-8 flex items-center justify-center rounded-md transition-all',
+                  viewMode === 'card'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                title="卡片视图"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  'h-8 w-8 flex items-center justify-center rounded-md transition-all',
+                  viewMode === 'list'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                title="列表视图"
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          {tab === 'list' && (
+            <Button
+              onClick={() => {
+                setEditingId(null)
+                setTab('editor')
+              }}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 rounded-xl h-10 px-5"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              新建报价
+            </Button>
+          )}
         {tab === 'editor' && (
           <Button
             variant="outline"
@@ -2050,6 +2134,7 @@ export default function QuotationDeskPage() {
             报价单列表
           </Button>
         )}
+        </div>
       </div>
 
       {tab === 'list' ? (
@@ -2079,7 +2164,8 @@ export default function QuotationDeskPage() {
                   ))}
                 </div>
               </div>
-              {/* 视图切换按钮组 */}
+              {/* 视图切换按钮组（仅桌面端） */}
+              {!isMobile && (
               <div className="shrink-0 flex items-center gap-0.5 p-0.5 bg-muted rounded-lg">
                 <button
                   onClick={() => setViewMode('card')}
@@ -2106,6 +2192,7 @@ export default function QuotationDeskPage() {
                   <List className="h-4 w-4" />
                 </button>
               </div>
+              )}
             </div>
             <div className={cn('relative', isMobile ? 'w-full' : 'max-w-sm')}>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -2156,7 +2243,6 @@ export default function QuotationDeskPage() {
                     }}
                     onCopy={() => handleCopy(q)}
                     onExport={(format) => handleExport(q.id, format)}
-                    onShare={() => handleShare(q)}
                     onDelete={() => {
                       setDelQuotation(q)
                       setDelOpen(true)
@@ -2188,26 +2274,43 @@ export default function QuotationDeskPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-left text-muted-foreground bg-muted/30">
-                        <th className="py-3 px-3 font-medium">报价单号</th>
-                        <th className="py-3 px-2 font-medium">客户</th>
+                        {!isMobile && <th className="py-3 px-3 font-medium">报价单号</th>}
+                        <th className="py-3 px-3 font-medium">客户</th>
                         {!isMobile && <th className="py-3 px-2 font-medium">电话</th>}
-                        <th className="py-3 px-2 text-right font-medium">成交金额</th>
-                        <th className="py-3 px-2 font-medium">状态</th>
+                        <th className="py-3 px-3 text-right font-medium">报价金额</th>
+                        <th className="py-3 px-4 font-medium">状态</th>
                         {!isMobile && <th className="py-3 px-2 font-medium">日期</th>}
-                        <th className="py-3 px-2 text-right font-medium">操作</th>
+                        <th className="py-3 px-3 text-right font-medium">操作</th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.map((q) => (
                         <tr key={q.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
-                          <td className="py-3 px-3 font-mono text-xs text-foreground whitespace-nowrap">{q.quotationNo}</td>
-                          <td className="py-3 px-2 text-foreground">{q.customerName || '-'}</td>
+                          {!isMobile && <td className="py-3 px-3 font-mono text-xs text-foreground whitespace-nowrap">{q.quotationNo}</td>}
+                          <td className="py-3 px-3 text-foreground">{q.customerName || '-'}</td>
                           {!isMobile && <td className="py-3 px-2 font-mono text-xs text-muted-foreground whitespace-nowrap">{q.customerPhone || '-'}</td>}
-                          <td className="py-3 px-2 text-right font-semibold text-foreground whitespace-nowrap">{formatCurrency(q.finalPrice)}</td>
-                          <td className="py-3 px-2">
-                            <Badge variant="outline" className={cn('border font-medium', STATUS_COLORS[q.status])}>
-                              {QUOTATION_STATUS_LABELS[q.status]}
-                            </Badge>
+                          <td className="py-3 px-3 text-right font-semibold text-foreground whitespace-nowrap">{formatCurrency(q.finalPrice)}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex flex-col gap-1">
+                              <Badge variant="outline" className={cn('border font-medium w-fit', STATUS_COLORS[q.status])}>
+                                {QUOTATION_STATUS_LABELS[q.status]}
+                              </Badge>
+                              {q.priceLevel && q.priceLevel !== 'normal' && (
+                                <Badge variant="outline" className={cn('border font-medium text-[10px] w-fit', PRICE_LEVEL_COLORS[q.priceLevel])}>
+                                  {PRICE_LEVEL_LABELS[q.priceLevel]}
+                                </Badge>
+                              )}
+                              {q.approvalStatus === 'pending' && (
+                                <Badge variant="outline" className="border border-amber-200 bg-amber-50 text-amber-600 font-medium text-[10px] w-fit">
+                                  待审批
+                                </Badge>
+                              )}
+                              {q.approvalStatus === 'rejected' && (
+                                <Badge variant="outline" className="border border-rose-200 bg-rose-50 text-rose-600 font-medium text-[10px] w-fit">
+                                  已拒绝
+                                </Badge>
+                              )}
+                            </div>
                           </td>
                           {!isMobile && <td className="py-3 px-2 text-xs text-muted-foreground whitespace-nowrap">{q.createdAt.slice(0, 10)}</td>}
                           <td className="py-3 px-2">
@@ -2224,15 +2327,6 @@ export default function QuotationDeskPage() {
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                                onClick={() => handleShare(q)}
-                                title="分享"
-                              >
-                                <Share2 className="h-4 w-4" />
-                              </Button>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button
@@ -2248,6 +2342,10 @@ export default function QuotationDeskPage() {
                                   <DropdownMenuItem onClick={() => handleExport(q.id, 'pdf')}>
                                     <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                                     导出 PDF
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleExport(q.id, 'excel')}>
+                                    <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                                    导出 Excel
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => handleExport(q.id, 'png')}>
                                     <ImageIcon className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
@@ -2320,16 +2418,6 @@ export default function QuotationDeskPage() {
         quotation={viewQuotation}
         onStatusChange={loadList}
         isAdmin={isAdmin}
-      />
-
-      {/* 分享对话框 */}
-      <ShareDialog
-        open={shareOpen}
-        onOpenChange={(v) => {
-          setShareOpen(v)
-          if (!v) setShareQuotation(null)
-        }}
-        quotation={shareQuotation}
       />
 
       {/* 删除确认 */}

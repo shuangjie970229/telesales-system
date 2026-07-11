@@ -259,11 +259,11 @@ function TelesalesStatsSection() {
               0
             const max = Math.max(connected, 1)
             return (
-              <div key={k} className="flex items-center gap-2 md:gap-3">
+              <div key={k} className="flex items-center gap-2 md:gap-3 min-w-0">
                 <div className="w-20 shrink-0 truncate text-xs text-muted-foreground md:w-28">{label}</div>
-                <div className="h-6 min-w-0 flex-1 rounded-md bg-secondary/60">
+                <div className="h-6 min-w-0 flex-1 overflow-hidden rounded-md bg-secondary/60">
                   <div
-                    className="h-6 rounded-md transition-all"
+                    className="h-6 max-w-full rounded-md transition-all"
                     style={{ width: `${Math.max((value / max) * 100, value > 0 ? 5 : 0)}%`, background: STATUS_COLORS[k] }}
                   />
                 </div>
@@ -806,7 +806,7 @@ export default function DataManagePage() {
   const [tab, setTab] = React.useState('analysis')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16 md:pb-0">
       <div>
         <h1 className="text-2xl font-black text-foreground">数据管理</h1>
         <p className="mt-1 text-sm text-muted-foreground">数据分析与数据维护</p>

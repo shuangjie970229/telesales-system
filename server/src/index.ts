@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import path from 'path';
 import fs from 'fs';
 import db from './db';
@@ -24,6 +25,11 @@ const PORT = process.env.PORT || 3001;
 
 // ============ 中间件 ============
 app.use(cors());
+// gzip 压缩所有响应 - 跨境传输体积减少 60-80%
+app.use(compression({
+  level: 6,
+  threshold: 1024, // 大于 1KB 的响应才压缩
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -292,7 +298,15 @@ app.use('/api/achievements', authMiddleware, achievementsRouter);
 // ============ 生产环境：静态托管前端 ============
 const clientDistPath = path.join(process.cwd(), '..', 'client', 'dist');
 if (fs.existsSync(clientDistPath)) {
-  app.use(express.static(clientDistPath));
+  // JS/CSS 长期缓存（文件名含 hash，内容变化时自动失效）
+  app.use('/assets', express.static(path.join(clientDistPath, 'assets'), {
+    maxAge: '365d',
+    immutable: true,
+  }));
+  // 其他静态文件
+  app.use(express.static(clientDistPath, {
+    maxAge: '7d',
+  }));
   // SPA fallback: 非 /api、非 /uploads 的 GET 请求返回 index.html
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {

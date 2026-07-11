@@ -3,6 +3,7 @@ import db from '../db';
 import { AuthenticatedRequest } from '../types';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now, parsePagination, paginate, safeParseJSON } from '../utils/helpers';
+import { generateQuotationPDF } from './pdf-export';
 
 const router = Router();
 
@@ -66,44 +67,46 @@ function buildQuotationFilter(req: AuthenticatedRequest): { where: string; param
   return { where, params };
 }
 
-// 校验报价单项价格（导购角色：成交价 >= 导购价）
-function validateItemPrices(items: any[], userRole: string): string | null {
-  if (userRole === 'admin') return null;
+// 计算价格级别
+// normal(绿色): finalPrice >= 门店折扣下限总价
+// warning(黄色): finalPrice < 门店折扣下限总价, 但 >= 最低限价总价(导购价总价)
+// critical(红色): finalPrice < 最低限价总价(导购价总价)
+function calculatePriceLevel(items: any[], finalPrice: number, storeId?: string | null): 'normal' | 'warning' | 'critical' {
+  let storeFloorTotal = 0;
+  let minPriceTotal = 0; // 导购价总价作为最低限价
 
-  for (const item of items) {
-    if (item.productId) {
-      const product = db.prepare('SELECT guidePrice FROM products WHERE id = ?').get(item.productId) as any;
-      if (product && Number(item.dealPrice) < Number(product.guidePrice)) {
-        return '成交价不能低于导购价';
-      }
-    }
+  // 获取门店折扣
+  let maxDiscount = 0;
+  if (storeId) {
+    const store = db.prepare('SELECT maxDiscount FROM stores WHERE id = ?').get(storeId) as any;
+    maxDiscount = Number(store?.maxDiscount) || 0;
   }
-  return null;
-}
-
-// 校验门店折扣下限（成交价 >= 标价 * maxDiscount / 100）
-function validateStoreDiscount(items: any[], user: any): string | null {
-  if (!user.storeId) return null;
-  const store = db.prepare('SELECT maxDiscount FROM stores WHERE id = ?').get(user.storeId) as any;
-  const maxDiscount = Number(store?.maxDiscount) || 0;
-  if (maxDiscount <= 0) return null;
 
   for (const item of items) {
-    // 解析标价：优先取传入值，缺失时回退到产品标价
     let listPrice = Number(item.listPrice) || 0;
-    if (!listPrice && item.productId) {
-      const product = db.prepare('SELECT listPrice FROM products WHERE id = ?').get(item.productId) as any;
-      listPrice = Number(product?.listPrice) || 0;
+    let guidePrice = Number(item.guidePrice) || 0;
+    // 缺失时回退到产品标价/导购价
+    if ((!listPrice || !guidePrice) && item.productId) {
+      const product = db.prepare('SELECT listPrice, guidePrice FROM products WHERE id = ?').get(item.productId) as any;
+      if (!listPrice) listPrice = Number(product?.listPrice) || 0;
+      if (!guidePrice) guidePrice = Number(product?.guidePrice) || 0;
     }
-    const dealPrice = Number(item.dealPrice) || 0;
-    if (listPrice > 0) {
-      const minPrice = (listPrice * maxDiscount) / 100;
-      if (dealPrice < minPrice) {
-        return `成交价不能低于门店折扣下限（${maxDiscount}折）：${item.productModel || '产品'}最低 ¥${minPrice.toFixed(2)}`;
-      }
+    const quantity = Number(item.quantity) || 1;
+
+    if (maxDiscount > 0 && listPrice > 0) {
+      storeFloorTotal += (listPrice * maxDiscount / 100) * quantity;
+    } else {
+      storeFloorTotal += listPrice * quantity; // 没有折扣限制则用标价
     }
+    minPriceTotal += guidePrice * quantity;
   }
-  return null;
+
+  if (finalPrice < minPriceTotal) {
+    return 'critical';
+  } else if (finalPrice < storeFloorTotal) {
+    return 'warning';
+  }
+  return 'normal';
 }
 
 // 计算报价单金额
@@ -245,18 +248,6 @@ router.post('/', authMiddleware, requireRole('guide', 'admin'), (req: Authentica
     return res.status(400).json({ message: '报价单至少需要一个产品' });
   }
 
-  // 校验价格（导购角色底价拦截）
-  const priceError = validateItemPrices(items, user.role);
-  if (priceError) {
-    return res.status(400).json({ message: priceError });
-  }
-
-  // 校验门店折扣下限
-  const discountError = validateStoreDiscount(items, user);
-  if (discountError) {
-    return res.status(400).json({ message: discountError });
-  }
-
   const id = uuid();
   const ts = now();
   const quotationNo = generateQuotationNo();
@@ -270,6 +261,10 @@ router.post('/', authMiddleware, requireRole('guide', 'admin'), (req: Authentica
     ? Number((totalDealPrice * subsidyRateVal / 100).toFixed(2))
     : (Number(req.body?.subsidyAmount) || 0);
   const finalPrice = Math.max(0, totalDealPrice - discountVal - subsidyAmountVal);
+
+  // 计算价格级别和审批状态
+  const priceLevel = calculatePriceLevel(items, finalPrice, user.storeId);
+  const approvalStatus = priceLevel === 'normal' ? 'none' : 'pending';
 
   const run = db.transaction(() => {
     // 自动同步客户：如果 customerId 为空或是临时ID，尝试查找或创建客户记录
@@ -319,8 +314,8 @@ router.post('/', authMiddleware, requireRole('guide', 'admin'), (req: Authentica
     db.prepare(
       `INSERT INTO quotations (id, quotationNo, customerId, customerName, customerPhone, customerAddress,
          guideName, storeId, status, totalListPrice, totalDealPrice, discount, subsidyRate, subsidyAmount, finalPrice, remark,
-         validDays, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         validDays, priceLevel, approvalStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       id,
       quotationNo,
@@ -337,6 +332,8 @@ router.post('/', authMiddleware, requireRole('guide', 'admin'), (req: Authentica
       finalPrice,
       remark || '',
       validDays !== undefined ? Number(validDays) : 30,
+      priceLevel,
+      approvalStatus,
       ts,
       ts
     );
@@ -399,19 +396,10 @@ router.patch('/:id', authMiddleware, (req: AuthenticatedRequest, res) => {
   const { items, remark, validDays, status, customerName, customerPhone, customerAddress } = req.body || {};
   const user = req.user!;
 
-  // 如果更新了 items，需要校验价格
+  // 如果更新了 items，需要校验数量
   if (items && Array.isArray(items)) {
     if (items.length === 0) {
       return res.status(400).json({ message: '报价单至少需要一个产品' });
-    }
-    const priceError = validateItemPrices(items, user.role);
-    if (priceError) {
-      return res.status(400).json({ message: priceError });
-    }
-    // 校验门店折扣下限
-    const discountError = validateStoreDiscount(items, user);
-    if (discountError) {
-      return res.status(400).json({ message: discountError });
     }
   }
 
@@ -438,8 +426,12 @@ router.patch('/:id', authMiddleware, (req: AuthenticatedRequest, res) => {
         : (Number(req.body?.subsidyAmount) || 0);
       const finalPrice = Math.max(0, totalDealPrice - discountVal - subsidyAmountVal);
 
-      updates.push('totalListPrice = ?', 'totalDealPrice = ?', 'discount = ?', 'subsidyRate = ?', 'subsidyAmount = ?', 'finalPrice = ?');
-      params.push(totalListPrice, totalDealPrice, discountVal, subsidyRateVal, subsidyAmountVal, finalPrice);
+      // 计算价格级别和审批状态
+      const priceLevel = calculatePriceLevel(items, finalPrice, quotation.storeId || user.storeId);
+      const approvalStatus = priceLevel === 'normal' ? 'none' : 'pending';
+
+      updates.push('totalListPrice = ?', 'totalDealPrice = ?', 'discount = ?', 'subsidyRate = ?', 'subsidyAmount = ?', 'finalPrice = ?', 'priceLevel = ?', 'approvalStatus = ?');
+      params.push(totalListPrice, totalDealPrice, discountVal, subsidyRateVal, subsidyAmountVal, finalPrice, priceLevel, approvalStatus);
 
       // 删除旧明细
       db.prepare('DELETE FROM quotation_items WHERE quotationId = ?').run(req.params.id);
@@ -570,13 +562,18 @@ router.post('/:id/copy', authMiddleware, (req: AuthenticatedRequest, res) => {
   const ts = now();
   const newQuotationNo = generateQuotationNo();
 
+  // 计算价格级别和审批状态（基于源报价单的数据）
+  const sourceFinalPrice = Number(source.finalPrice) || 0;
+  const priceLevel = calculatePriceLevel(source.items || [], sourceFinalPrice, source.storeId || user.storeId);
+  const approvalStatus = priceLevel === 'normal' ? 'none' : 'pending';
+
   const run = db.transaction(() => {
     // 创建新报价单主表（状态为 draft）
     db.prepare(
       `INSERT INTO quotations (id, quotationNo, customerId, customerName, customerPhone, customerAddress,
          guideName, storeId, status, totalListPrice, totalDealPrice, discount, remark,
-         validDays, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)`
+         validDays, priceLevel, approvalStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       newId,
       newQuotationNo,
@@ -591,6 +588,8 @@ router.post('/:id/copy', authMiddleware, (req: AuthenticatedRequest, res) => {
       source.discount,
       source.remark || '',
       source.validDays || 30,
+      priceLevel,
+      approvalStatus,
       ts,
       ts
     );
@@ -627,6 +626,22 @@ router.post('/:id/copy', authMiddleware, (req: AuthenticatedRequest, res) => {
 
   const result = getQuotationWithItems(newId);
   return res.status(201).json(result);
+});
+
+// ============ 审批 ============
+
+// POST /api/quotations/:id/approve — 审批报价单（admin）
+router.post('/:id/approve', authMiddleware, requireRole('admin'), (req: AuthenticatedRequest, res) => {
+  const { approved, remark } = req.body || {};
+  const ts = now();
+  const quotation = db.prepare('SELECT * FROM quotations WHERE id = ?').get(req.params.id) as any;
+  if (!quotation) return res.status(404).json({ message: '报价单不存在' });
+  if (quotation.approvalStatus !== 'pending') return res.status(400).json({ message: '该报价单无需审批' });
+
+  db.prepare('UPDATE quotations SET approvalStatus = ?, approvedBy = ?, approvedAt = ?, approvalRemark = ?, updatedAt = ? WHERE id = ?')
+    .run(approved ? 'approved' : 'rejected', req.user!.name, ts, remark || '', ts, req.params.id);
+
+  res.json({ message: approved ? '已批准' : '已拒绝' });
 });
 
 // ============ 报价单导出 ============
@@ -1207,7 +1222,7 @@ router.get('/share/:token', (req, res) => {
 });
 
 // GET /api/quotations/:id/export — 导出报价单
-router.get('/:id/export', authMiddleware, (req: AuthenticatedRequest, res) => {
+router.get('/:id/export', authMiddleware, async (req: AuthenticatedRequest, res) => {
   const quotation = getQuotationWithItems(req.params.id);
   if (!quotation) return res.status(404).json({ message: '报价单不存在' });
 
@@ -1233,6 +1248,23 @@ router.get('/:id/export', authMiddleware, (req: AuthenticatedRequest, res) => {
     ).get(quotation.guideName) as any;
     if (account && account.name) {
       storeInfo = account;
+    }
+  }
+
+  // PDF 格式 — 服务端矢量生成
+  if (format === 'pdf') {
+    try {
+      const pdfBuffer = await generateQuotationPDF(quotation, storeInfo);
+      const fileName = `报价单_${quotation.quotationNo}.pdf`;
+      const encodedFileName = encodeURIComponent(fileName);
+      const safeFileName = fileName.replace(/[^\x00-\x7F]/g, 'quotation');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      return res.send(pdfBuffer);
+    } catch (err) {
+      console.error('PDF生成失败:', err);
+      return res.status(500).json({ message: 'PDF生成失败，请重试' });
     }
   }
 

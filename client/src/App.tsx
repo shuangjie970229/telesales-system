@@ -7,6 +7,7 @@ import ProtectedRoute from '@/components/ProtectedRoute'
 import SmartRedirect from '@/components/SmartRedirect'
 import LoginPage from '@/pages/LoginPage'
 
+const HomePage = lazy(() => import('@/pages/HomePage'))
 const CallingPage = lazy(() => import('@/pages/CallingPage'))
 const GuideWorkstationPage = lazy(() => import('@/pages/GuideWorkstationPage'))
 const CustomerListPage = lazy(() => import('@/pages/CustomerListPage'))
@@ -19,7 +20,6 @@ const LeadManagePage = lazy(() => import('@/pages/LeadManagePage'))
 const ProductManagePage = lazy(() => import('@/pages/ProductManagePage'))
 const QuotationDeskPage = lazy(() => import('@/pages/QuotationDeskPage'))
 const QuotationSharePage = lazy(() => import('@/pages/QuotationSharePage'))
-const TemplateManagePage = lazy(() => import('@/pages/TemplateManagePage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 
 function PageFallback() {
@@ -47,6 +47,7 @@ export default function App() {
             }
           >
             <Route path="/calling" element={<CallingPage />} />
+            <Route path="/home" element={<HomePage />} />
             <Route path="/guide" element={<GuideWorkstationPage />} />
             <Route path="/customers" element={<CustomerListPage />} />
             <Route path="/manage" element={<DataManagePage />} />
@@ -57,7 +58,6 @@ export default function App() {
             <Route path="/leads" element={<LeadManagePage />} />
             <Route path="/products" element={<ProductManagePage />} />
             <Route path="/quotations" element={<QuotationDeskPage />} />
-            <Route path="/template-manage" element={<TemplateManagePage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

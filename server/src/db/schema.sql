@@ -199,10 +199,16 @@ CREATE TABLE IF NOT EXISTS quotations (
   finalPrice REAL NOT NULL DEFAULT 0,  -- 国补后到手价
   validDays INTEGER DEFAULT 30,        -- 有效期（天）
   shareToken TEXT,                     -- 分享链接 Token
+  shareCreatedAt TEXT,                 -- 分享链接创建时间
   viewedCount INTEGER DEFAULT 0,       -- 查看次数
   lastViewedAt TEXT,                   -- 最后查看时间
   dealDate TEXT,                       -- 成交确认时间（ISO）
   dealConfirmedBy TEXT,                -- 确认成交的导购姓名
+  priceLevel TEXT DEFAULT 'normal',     -- 价格级别：normal(绿色/正常) | warning(黄色/低于门店折扣) | critical(红色/低于最低限价)
+  approvalStatus TEXT DEFAULT 'none',   -- 审批状态：none(无需审批) | pending(待审批) | approved(已批准) | rejected(已拒绝)
+  approvedBy TEXT,                       -- 审批人
+  approvedAt TEXT,                       -- 审批时间
+  approvalRemark TEXT,                   -- 审批备注
   createdAt TEXT NOT NULL,
   updatedAt TEXT NOT NULL,
   FOREIGN KEY (customerId) REFERENCES customers(id) ON DELETE SET NULL,
@@ -297,3 +303,9 @@ CREATE INDEX IF NOT EXISTS idx_user_achievements_userId ON user_achievements(use
 -- totalDeals INTEGER DEFAULT 0, -- 总成交数
 -- totalDealAmount REAL DEFAULT 0, -- 总成交金额
 -- points INTEGER DEFAULT 0, -- 积分
+
+-- ============ 性能优化索引 ============
+CREATE INDEX IF NOT EXISTS idx_user_accounts_name_phone ON user_accounts(name, phone, active);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
+CREATE INDEX IF NOT EXISTS idx_quotations_priceLevel ON quotations(priceLevel);
+CREATE INDEX IF NOT EXISTS idx_quotations_approvalStatus ON quotations(approvalStatus);

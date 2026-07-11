@@ -45,7 +45,7 @@ export function diffMinutes(from: string | Date, to: string | Date): number {
 
 // ============ bcrypt 封装 ============
 export async function hashPassword(plain: string): Promise<string> {
-  return bcrypt.hash(plain, 10);
+  return bcrypt.hash(plain, 8);
 }
 
 export async function comparePassword(plain: string, hash: string): Promise<boolean> {
@@ -128,3 +128,36 @@ export function sanitizeAccount(account: any): any {
     active: toBool(rest.active),
   };
 }
+
+// ============ Session 内存缓存 ============
+// 缓存 token -> user 映射，5分钟过期，减少 DB 查询
+const sessionCache = new Map<string, { user: any; expiresAt: number }>();
+const SESSION_CACHE_TTL = 5 * 60 * 1000; // 5 分钟
+
+export function cacheSession(token: string, user: any, ttlMs: number = SESSION_CACHE_TTL): void {
+  sessionCache.set(token, { user, expiresAt: Date.now() + ttlMs });
+}
+
+export function getCachedSession(token: string): any | null {
+  const cached = sessionCache.get(token);
+  if (!cached) return null;
+  if (Date.now() > cached.expiresAt) {
+    sessionCache.delete(token);
+    return null;
+  }
+  return cached.user;
+}
+
+export function clearCachedSession(token: string): void {
+  sessionCache.delete(token);
+}
+
+// 定期清理过期缓存（每 10 分钟）
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, entry] of sessionCache.entries()) {
+    if (now > entry.expiresAt) {
+      sessionCache.delete(token);
+    }
+  }
+}, 10 * 60 * 1000).unref();

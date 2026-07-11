@@ -1,11 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
 import db from '../db';
 import { AuthenticatedRequest, AuthUser } from '../types';
-import { toBool } from '../utils/helpers';
+import { toBool, getCachedSession, cacheSession, clearCachedSession } from '../utils/helpers';
 
 // 从 sessions 表根据 token 查找有效会话并返回账号信息
 export function getAccountByToken(token: string): AuthUser | null {
   if (!token) return null;
+
+  // 先查缓存
+  const cached = getCachedSession(token);
+  if (cached) return cached;
+
   const row = db
     .prepare(
       `SELECT ua.id, ua.name, ua.phone, ua.role, ua.storeId, ua.platformUserId, ua.active,
@@ -22,10 +27,11 @@ export function getAccountByToken(token: string): AuthUser | null {
   if (new Date(row.expiresAt).getTime() < Date.now()) {
     // 清理过期会话
     db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    clearCachedSession(token);
     return null;
   }
 
-  return {
+  const user: AuthUser = {
     id: row.id,
     name: row.name,
     phone: row.phone,
@@ -34,6 +40,11 @@ export function getAccountByToken(token: string): AuthUser | null {
     platformUserId: row.platformUserId,
     active: toBool(row.active),
   };
+
+  // 缓存 session
+  cacheSession(token, user);
+
+  return user;
 }
 
 // 认证中间件：解析 Authorization 头，验证 session

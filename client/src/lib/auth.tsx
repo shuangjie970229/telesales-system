@@ -23,20 +23,30 @@ export interface NavItem {
   icon: string // lucide icon name
   roles: AccountRole[]
   group?: string // 分组，用于下拉菜单
+  mobileOnly?: boolean // 仅在移动端显示（不出现在桌面端导航中）
+  mobileTab?: boolean // 在移动端作为底部 Tab 显示
 }
 
 export const ALL_NAV_ITEMS: NavItem[] = [
-  { label: '报价台', path: '/quotations', icon: 'FileText', roles: ['guide', 'admin'] },
-  { label: '外呼工作台', path: '/calling', icon: 'Phone', roles: ['telesales', 'admin'] },
-  { label: '导购工作台', path: '/guide', icon: 'ClipboardList', roles: ['guide', 'admin'] },
-  { label: '客户列表', path: '/customers', icon: 'Users', roles: ['admin'] },
+  // ===== 移动端专用项（不显示在桌面端导航） =====
+  { label: '首页', path: '/home', icon: 'Home', roles: ['guide', 'telesales', 'admin', 'traffic'], mobileOnly: true, mobileTab: true },
+
+  // ===== 桌面端主导航 =====
+  { label: '报价台', path: '/quotations', icon: 'FileText', roles: ['guide', 'admin'], mobileTab: true },
+  { label: '外呼工作台', path: '/calling', icon: 'Phone', roles: ['telesales', 'admin'], mobileTab: true },
+  { label: '导购工作台', path: '/guide', icon: 'ClipboardList', roles: ['guide', 'admin'], mobileTab: true },
+  { label: '客户列表', path: '/customers', icon: 'Users', roles: ['admin'], mobileTab: true },
+
+  // ===== 管理中心分组（桌面端下拉 / 移动端半屏菜单） =====
   { label: '门店管理', path: '/stores', icon: 'Building2', roles: ['admin'], group: 'manage' },
   { label: '产品管理', path: '/products', icon: 'Package', roles: ['admin'], group: 'manage' },
-  { label: '模板权限', path: '/template-manage', icon: 'LayoutTemplate', roles: ['admin'], group: 'manage' },
   { label: '分配规则', path: '/district-rules', icon: 'MapPinned', roles: ['admin'], group: 'manage' },
-  { label: '线索管理', path: '/leads', icon: 'Inbox', roles: ['traffic', 'admin'], group: 'manage' },
+  { label: '线索管理', path: '/leads', icon: 'Inbox', roles: ['traffic', 'admin'], group: 'manage', mobileTab: true },
   { label: '账号管理', path: '/users', icon: 'UserCheck', roles: ['admin'], group: 'manage' },
   { label: '数据管理', path: '/manage', icon: 'Settings', roles: ['admin'], group: 'manage' },
+
+  // ===== 移动端专用项（不显示在桌面端导航） =====
+  { label: '我的', path: '/profile', icon: 'User', roles: ['guide', 'telesales', 'admin', 'traffic'], mobileOnly: true, mobileTab: true },
 ]
 
 export const ROLE_PERMISSIONS: Record<AccountRole, {
@@ -54,10 +64,10 @@ export const ROLE_PERMISSIONS: Record<AccountRole, {
 }
 
 export const ROLE_DEFAULT_PAGE: Record<AccountRole, string> = {
-  telesales: '/calling',
-  guide: '/guide',
-  admin: '/customers',
-  traffic: '/leads',
+  telesales: '/home',
+  guide: '/home',
+  admin: '/home',
+  traffic: '/home',
 }
 
 export const ROLE_LABELS: Record<AccountRole, string> = {
@@ -97,8 +107,8 @@ function saveSession(payload: SessionPayload | null) {
 export function canAccess(role: AccountRole | null, route: string): boolean {
   if (!role) return false
   if (role === 'admin') return true
-  // 个人中心对所有已登录角色开放
-  if (route === '/profile') return true
+  // 首页和个人中心对所有已登录角色开放
+  if (route === '/home' || route === '/profile') return true
   return ALL_NAV_ITEMS.some(
     (item) => item.roles.includes(role) && (route === item.path || route.startsWith(item.path + '/')),
   )

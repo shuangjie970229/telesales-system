@@ -34,13 +34,13 @@ function convertToRMB(num: number): string {
 
 export type TemplateStyle = 'minimal' | 'business' | 'premium' | 'warm_white' | 'classic_brown' | 'black_gold'
 
-export const TEMPLATE_OPTIONS: { value: TemplateStyle; label: string; desc: string; tier: string }[] = [
-  { value: 'minimal', label: '极简风', desc: '简洁留白，突出产品', tier: 'basic' },
-  { value: 'business', label: '商务风', desc: '经典稳重，信息完整', tier: 'basic' },
-  { value: 'premium', label: '高端风', desc: '深色质感，尊贵体验', tier: 'basic' },
-  { value: 'warm_white', label: '暖白轻奢', desc: '奶油色调，优雅留白', tier: 'vip' },
-  { value: 'classic_brown', label: '经典棕调', desc: '深棕渐变，复古质感', tier: 'vip' },
-  { value: 'black_gold', label: '黑金VIP', desc: '纯黑金线，极致奢华', tier: 'black_gold' },
+export const TEMPLATE_OPTIONS: { value: TemplateStyle; label: string; desc: string; tier: string; color: string }[] = [
+  { value: 'minimal', label: '极简风', desc: '简洁留白，突出产品', tier: 'basic', color: '#f8fafc' },
+  { value: 'business', label: '商务风', desc: '经典稳重，信息完整', tier: 'basic', color: '#009999' },
+  { value: 'premium', label: '高端风', desc: '深色质感，尊贵体验', tier: 'basic', color: '#1a1a2e' },
+  { value: 'warm_white', label: '暖白轻奢', desc: '奶油色调，优雅留白', tier: 'vip', color: '#fdf6ec' },
+  { value: 'classic_brown', label: '经典棕调', desc: '深棕渐变，复古质感', tier: 'vip', color: '#5d4037' },
+  { value: 'black_gold', label: '黑金VIP', desc: '纯黑金线，极致奢华', tier: 'black_gold', color: '#0d0d0d' },
 ]
 
 interface QuotationDocumentProps {

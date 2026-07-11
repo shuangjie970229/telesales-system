@@ -6,8 +6,6 @@ import { quotationsApi } from '@/lib/services'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 import { QuotationDocument, TEMPLATE_OPTIONS, preloadImages } from '@/components/QuotationDocument'
 import type { TemplateStyle } from '@/components/QuotationDocument'
 
@@ -25,7 +23,13 @@ export default function QuotationSharePage() {
     setLoading(true)
     quotationsApi.getShared(token)
       .then((res) => setData(res))
-      .catch(() => setError('报价单不存在或已失效'))
+      .catch((err) => {
+        if (err?.status === 404) {
+          setError('报价单不存在或已失效')
+        } else {
+          setError('加载失败，请稍后重试')
+        }
+      })
       .finally(() => setLoading(false))
   }, [token])
 
@@ -43,6 +47,10 @@ export default function QuotationSharePage() {
       await preloadImages(exportContainer)
       await new Promise((resolve) => setTimeout(resolve, 200))
 
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ])
       const canvas = await html2canvas(exportContainer, {
         scale: 2,
         useCORS: true,
@@ -96,6 +104,7 @@ export default function QuotationSharePage() {
       await preloadImages(exportContainer)
       await new Promise((resolve) => setTimeout(resolve, 200))
 
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(exportContainer, {
         scale: 2,
         useCORS: true,
@@ -134,6 +143,7 @@ export default function QuotationSharePage() {
       await preloadImages(exportContainer)
       await new Promise((resolve) => setTimeout(resolve, 500))
 
+      const { default: html2canvas } = await import('html2canvas')
       // 只截取安装图部分
       const installSection = exportContainer.querySelector('[data-install-section]') as HTMLElement | null
       const target = installSection || exportContainer

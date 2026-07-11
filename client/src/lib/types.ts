@@ -302,6 +302,11 @@ export interface IQuotation {
   shareToken?: string | null
   viewedCount: number
   lastViewedAt?: string | null
+  priceLevel?: 'normal' | 'warning' | 'critical'
+  approvalStatus?: 'none' | 'pending' | 'approved' | 'rejected'
+  approvedBy?: string | null
+  approvedAt?: string | null
+  approvalRemark?: string | null
   items?: IQuotationItem[]
   storeInfo?: { name: string; address: string; phone?: string | null } | null
   guideInfo?: { name: string; phone?: string | null } | null

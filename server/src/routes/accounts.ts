@@ -13,6 +13,8 @@ import {
   paginate,
   toBool,
   sanitizeAccount,
+  cacheSession,
+  clearCachedSession,
 } from '../utils/helpers';
 
 const router = Router();
@@ -54,6 +56,9 @@ router.post('/verify-login', async (req, res) => {
   db.prepare(
     `INSERT INTO sessions (token, accountId, createdAt, expiresAt) VALUES (?, ?, ?, ?)`
   ).run(token, account.id, createdAt, expiresAt);
+
+  // 登录成功后缓存 session
+  cacheSession(token, sanitizeAccount(account));
 
   return res.json({
     success: true,
@@ -107,6 +112,7 @@ router.post('/session/logout', (req, res) => {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7);
     db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    clearCachedSession(token);
   }
   return res.json({ success: true });
 });
