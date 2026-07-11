@@ -1,35 +1,96 @@
 #!/bin/bash
 # ============================================================
 # 一键更新脚本 - 在腾讯云服务器上执行
-# 用法: bash /opt/telesales/update.sh
+# 用法: bash /opt/telesales/deploy/update.sh
+# 特性: 自动迁移数据库，启动失败自动回滚
 # ============================================================
 
 set -e
 
 PROJECT_DIR="/opt/telesales"
+SERVER_DIR="$PROJECT_DIR/server"
+BACKUP_DIR="$SERVER_DIR/dist.backup"
 
 echo "===== 1. 拉取最新代码 ====="
 cd $PROJECT_DIR
 git pull origin main
 
-echo "===== 2. 编译后端 ====="
-cd $PROJECT_DIR/server
+echo "===== 2. 安装后端依赖 ====="
+cd $SERVER_DIR
 npm install --silent
-npx tsc
-cp src/db/schema.sql dist/db/schema.sql 2>/dev/null || true
 
-echo "===== 3. 构建前端 ====="
+echo "===== 3. 备份当前后端（防回滚） ====="
+if [ -d "$SERVER_DIR/dist" ]; then
+  rm -rf $BACKUP_DIR
+  cp -r $SERVER_DIR/dist $BACKUP_DIR
+  echo "已备份到 dist.backup"
+fi
+
+echo "===== 4. 编译后端 ====="
+cd $SERVER_DIR
+npx tsc
+# 复制非 TS 资源文件到 dist
+cp src/db/schema.sql dist/db/schema.sql 2>/dev/null || true
+cp src/db/seed.ts dist/db/seed.js 2>/dev/null || true
+
+echo "===== 5. 构建前端 ====="
 cd $PROJECT_DIR/client
 npm install --silent
 npm run build
 
-echo "===== 4. 重启后端进程 ====="
-pm2 restart telesales-server
+echo "===== 6. 停止旧进程 ====="
+pm2 delete telesales-server 2>/dev/null || true
 
-echo "===== 5. 验证 ====="
-sleep 2
-curl -s -o /dev/null -w "HTTPS: %{http_code}, 耗时 %{time_total}s\n" https://zzkj123.cn
-curl -s -H "Accept-Encoding: gzip" -o /dev/null -w "gzip压缩后: %{size_download} bytes\n" https://zzkj123.cn/api/stores
+echo "===== 7. 启动后端 ====="
+cd $SERVER_DIR
+pm2 start dist/index.js --name telesales-server
 
-echo ""
-echo "===== 更新完成 ====="
+echo "===== 8. 健康检查（等待 5 秒） ====="
+sleep 5
+
+PM2_STATUS=$(pm2 jlist 2>/dev/null | python3 -c "
+import sys,json
+try:
+  data = json.load(sys.stdin)
+  for p in data:
+    if p.get('name') == 'telesales-server':
+      print(p.get('pm2_env',{}).get('status','unknown'))
+      break
+except:
+  print('error')
+" 2>/dev/null)
+
+if [ "$PM2_STATUS" != "online" ]; then
+  echo "❌ 后端启动失败！状态: $PM2_STATUS"
+  echo "错误日志:"
+  pm2 logs telesales-server --lines 15 --nostream
+
+  echo ""
+  echo "===== 自动回滚 ====="
+  pm2 delete telesales-server 2>/dev/null || true
+  if [ -d "$BACKUP_DIR" ]; then
+    rm -rf $SERVER_DIR/dist
+    cp -r $BACKUP_DIR $SERVER_DIR/dist
+    pm2 start dist/index.js --name telesales-server
+    echo "已回滚到上一版本"
+  fi
+  exit 1
+fi
+
+echo "===== 9. 保存 PM2 配置 ====="
+pm2 save
+
+echo "===== 10. 重载 Nginx ====="
+sudo nginx -t && sudo nginx -s reload
+
+echo "===== 11. 验证 ====="
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001)
+echo "后端 HTTP: $HTTP_CODE"
+
+if [ "$HTTP_CODE" != "200" ]; then
+  echo "⚠️ 后端返回非 200，检查日志: pm2 logs telesales-server --lines 30"
+else
+  echo ""
+  echo "===== 部署成功 ====="
+  echo "HTTPS: https://zzkj123.cn"
+fi
