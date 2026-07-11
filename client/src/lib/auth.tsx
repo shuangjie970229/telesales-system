@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { apiDelete, apiGet, apiPost, clearToken, getToken, setToken, startHeartbeat, stopHeartbeat } from './api'
+import { prefetchCommonData } from './services'
 
 export type AccountRole = 'telesales' | 'guide' | 'admin' | 'traffic'
 
@@ -189,9 +190,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [applySession, refreshSession])
 
   // 登录成功后启动心跳检测，登出时停止
+  // 登录成功后预加载常用数据
   useEffect(() => {
     if (role && account) {
       startHeartbeat()
+      // 静默预加载门店、分类、渠道等基础数据
+      setTimeout(() => prefetchCommonData(), 500)
     } else {
       stopHeartbeat()
     }

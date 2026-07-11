@@ -16,6 +16,7 @@ import {
   matchDistrict,
   NANJING_DISTRICTS,
 } from '../utils/helpers';
+import { apiCache } from '../utils/apiCache';
 
 const router = Router();
 
@@ -139,30 +140,45 @@ function formatCustomer(row: any) {
 
 // ============ 静态路由（必须在 /:id 之前定义） ============
 
-// GET /api/customers/stats — 统计数据
-router.get('/stats', authMiddleware, (req: AuthenticatedRequest, res) => {
+// GET /api/customers/stats — 统计数据（优化：单次查询）
+router.get('/stats', authMiddleware, apiCache(30), (req: AuthenticatedRequest, res) => {
   const { where, params } = getRoleFilter(req);
+  const whereClause = where || '';
+  
+  const row = db.prepare(`
+    SELECT 
+      COUNT(*) as total,
+      SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+      SUM(CASE WHEN status = 'connected_interested' THEN 1 ELSE 0 END) as interested,
+      SUM(CASE WHEN assignedTo IS NOT NULL THEN 1 ELSE 0 END) as assignedGuide,
+      SUM(CASE WHEN telesalesName IS NOT NULL THEN 1 ELSE 0 END) as assignedTelesales
+    FROM customers ${whereClause}
+  `).get(...params) as any;
 
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where}`).get(...params) as any).c;
-  const pending = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where ? where + ' AND' : 'WHERE'} status = 'pending'`).get(...params) as any).c;
-  const connected = total - pending;
-  const interested = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where ? where + ' AND' : 'WHERE'} status = 'connected_interested'`).get(...params) as any).c;
-  const assignedGuide = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where ? where + ' AND' : 'WHERE'} assignedTo IS NOT NULL`).get(...params) as any).c;
-  const assignedTelesales = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where ? where + ' AND' : 'WHERE'} telesalesName IS NOT NULL`).get(...params) as any).c;
-
-  return res.json({ total, pending, connected, interested, assignedGuide, assignedTelesales });
+  const total = Number(row.total) || 0;
+  const pending = Number(row.pending) || 0;
+  const interested = Number(row.interested) || 0;
+  
+  return res.json({
+    total,
+    pending,
+    connected: total - pending,
+    interested,
+    assignedGuide: Number(row.assignedGuide) || 0,
+    assignedTelesales: Number(row.assignedTelesales) || 0,
+  });
 });
 
 // GET /api/customers/distinct-names — 去重姓名列表（用于筛选下拉）
-router.get('/distinct-names', authMiddleware, requireRole('admin'), (_req, res) => {
-  const guides = db.prepare("SELECT DISTINCT assignedTo FROM customers WHERE assignedTo IS NOT NULL ORDER BY assignedTo").all() as any[];
-  const telesales = db.prepare("SELECT DISTINCT telesalesName FROM customers WHERE telesalesName IS NOT NULL ORDER BY telesalesName").all() as any[];
-  const sources = db.prepare("SELECT DISTINCT source FROM customers WHERE source IS NOT NULL ORDER BY source").all() as any[];
+router.get('/distinct-names', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
+  const guides = db.prepare("SELECT DISTINCT assignedTo as name FROM customers WHERE assignedTo IS NOT NULL ORDER BY assignedTo").all() as any[];
+  const telesales = db.prepare("SELECT DISTINCT telesalesName as name FROM customers WHERE telesalesName IS NOT NULL ORDER BY telesalesName").all() as any[];
+  const sources = db.prepare("SELECT DISTINCT source as name FROM customers WHERE source IS NOT NULL ORDER BY source").all() as any[];
 
   return res.json({
-    guideNames: guides.map((r) => r.assignedTo),
-    telesalesNames: telesales.map((r) => r.telesalesName),
-    sources: sources.map((r) => r.source),
+    guideNames: guides.map((r) => r.name),
+    telesalesNames: telesales.map((r) => r.name),
+    sources: sources.map((r) => r.name),
   });
 });
 
@@ -178,14 +194,13 @@ router.get('/next-pending', authMiddleware, (req: AuthenticatedRequest, res) => 
   } else if (user.role === 'guide' || user.role === 'traffic') {
     return res.json(null);
   }
-  // admin 获取所有 pending
 
   const row = db.prepare(`SELECT * FROM customers ${where} ORDER BY createdAt ASC LIMIT 1`).get(...params) as any;
   return res.json(row ? formatCustomer(row) : null);
 });
 
-// GET /api/customers/daily-stats — 今日统计
-router.get('/daily-stats', authMiddleware, (req: AuthenticatedRequest, res) => {
+// GET /api/customers/daily-stats — 今日统计（优化：单次查询）
+router.get('/daily-stats', authMiddleware, apiCache(30), (req: AuthenticatedRequest, res) => {
   const user = req.user!;
   const todayStart = startOfToday().toISOString();
 
@@ -202,68 +217,92 @@ router.get('/daily-stats', authMiddleware, (req: AuthenticatedRequest, res) => {
     return res.json({ todayCalls: 0, todayInterested: 0, todayNotInterested: 0, todayNoAnswer: 0, todayInvalid: 0, todayRejected: 0 });
   }
 
-  const todayCalls = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where}`).get(...params) as any).c;
-  const todayInterested = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where} AND status = 'connected_interested'`).get(...params) as any).c;
-  const todayNotInterested = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where} AND status = 'connected_not_interested'`).get(...params) as any).c;
-  const todayNoAnswer = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where} AND status = 'no_answer'`).get(...params) as any).c;
-  const todayInvalid = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where} AND status = 'invalid_number'`).get(...params) as any).c;
-  const todayRejected = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where} AND status = 'rejected'`).get(...params) as any).c;
+  const row = db.prepare(`
+    SELECT 
+      COUNT(*) as todayCalls,
+      SUM(CASE WHEN status = 'connected_interested' THEN 1 ELSE 0 END) as todayInterested,
+      SUM(CASE WHEN status = 'connected_not_interested' THEN 1 ELSE 0 END) as todayNotInterested,
+      SUM(CASE WHEN status = 'no_answer' THEN 1 ELSE 0 END) as todayNoAnswer,
+      SUM(CASE WHEN status = 'invalid_number' THEN 1 ELSE 0 END) as todayInvalid,
+      SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as todayRejected
+    FROM customers ${where}
+  `).get(...params) as any;
 
-  return res.json({ todayCalls, todayInterested, todayNotInterested, todayNoAnswer, todayInvalid, todayRejected });
+  return res.json({
+    todayCalls: Number(row.todayCalls) || 0,
+    todayInterested: Number(row.todayInterested) || 0,
+    todayNotInterested: Number(row.todayNotInterested) || 0,
+    todayNoAnswer: Number(row.todayNoAnswer) || 0,
+    todayInvalid: Number(row.todayInvalid) || 0,
+    todayRejected: Number(row.todayRejected) || 0,
+  });
 });
 
-// GET /api/customers/follow-up-stats — 跟进状态统计
-router.get('/follow-up-stats', authMiddleware, (req: AuthenticatedRequest, res) => {
+// GET /api/customers/follow-up-stats — 跟进状态统计（优化：单次查询）
+router.get('/follow-up-stats', authMiddleware, apiCache(30), (req: AuthenticatedRequest, res) => {
   const { where, params } = getRoleFilter(req);
-  const prefix = where ? where + ' AND' : 'WHERE';
+  const whereClause = where || '';
 
-  const pending = (db.prepare(`SELECT COUNT(*) as c FROM customers ${prefix} followUpStatus = 'pending'`).get(...params) as any).c;
-  const following = (db.prepare(`SELECT COUNT(*) as c FROM customers ${prefix} followUpStatus = 'following'`).get(...params) as any).c;
-  const seeded = (db.prepare(`SELECT COUNT(*) as c FROM customers ${prefix} followUpStatus = 'seeded'`).get(...params) as any).c;
-  const deal = (db.prepare(`SELECT COUNT(*) as c FROM customers ${prefix} followUpStatus = 'deal'`).get(...params) as any).c;
-  const lost = (db.prepare(`SELECT COUNT(*) as c FROM customers ${prefix} followUpStatus = 'lost'`).get(...params) as any).c;
+  const row = db.prepare(`
+    SELECT 
+      SUM(CASE WHEN followUpStatus = 'pending' THEN 1 ELSE 0 END) as pending,
+      SUM(CASE WHEN followUpStatus = 'following' THEN 1 ELSE 0 END) as following,
+      SUM(CASE WHEN followUpStatus = 'seeded' THEN 1 ELSE 0 END) as seeded,
+      SUM(CASE WHEN followUpStatus = 'deal' THEN 1 ELSE 0 END) as deal,
+      SUM(CASE WHEN followUpStatus = 'lost' THEN 1 ELSE 0 END) as lost
+    FROM customers ${whereClause}
+  `).get(...params) as any;
 
-  return res.json({ pending, following, seeded, deal, lost });
+  return res.json({
+    pending: Number(row.pending) || 0,
+    following: Number(row.following) || 0,
+    seeded: Number(row.seeded) || 0,
+    deal: Number(row.deal) || 0,
+    lost: Number(row.lost) || 0,
+  });
 });
 
-// GET /api/customers/response-time-stats — 响应时间统计
-router.get('/response-time-stats', authMiddleware, requireRole('admin'), (_req, res) => {
-  // 电销响应时间 = callTime - createdAt
-  const telesalesRows = db.prepare(
-    `SELECT telesalesName, createdAt, callTime FROM customers
-     WHERE callTime IS NOT NULL AND telesalesName IS NOT NULL`
-  ).all() as any[];
+// GET /api/customers/response-time-stats — 响应时间统计（优化：移除关联子查询，使用JOIN+聚合）
+router.get('/response-time-stats', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
+  // 电销响应时间：单次聚合查询
+  const telesalesAgg = db.prepare(`
+    SELECT telesalesName, 
+      AVG((julianday(callTime) - julianday(createdAt)) * 1440) as avgMins,
+      COUNT(*) as cnt
+    FROM customers
+    WHERE callTime IS NOT NULL AND telesalesName IS NOT NULL
+      AND julianday(callTime) >= julianday(createdAt)
+    GROUP BY telesalesName
+  `).all() as any[];
 
   const telesalesByPersonMap: Record<string, { total: number; count: number }> = {};
   let telesalesTotal = 0;
   let telesalesCount = 0;
 
-  for (const r of telesalesRows) {
-    const mins = diffMinutes(r.createdAt, r.callTime);
-    if (mins >= 0) {
-      telesalesTotal += mins;
-      telesalesCount++;
-      if (!telesalesByPersonMap[r.telesalesName]) {
-        telesalesByPersonMap[r.telesalesName] = { total: 0, count: 0 };
-      }
-      telesalesByPersonMap[r.telesalesName].total += mins;
-      telesalesByPersonMap[r.telesalesName].count++;
+  for (const r of telesalesAgg) {
+    const avgMins = Number(r.avgMins) || 0;
+    const cnt = Number(r.cnt) || 0;
+    if (cnt > 0 && avgMins >= 0) {
+      telesalesByPersonMap[r.telesalesName] = { total: avgMins * cnt, count: cnt };
+      telesalesTotal += avgMins * cnt;
+      telesalesCount += cnt;
     }
   }
 
-  // 导购响应时间 = 第一条跟进记录.createdAt - assignedAt
-  const guideRows = db.prepare(
-    `SELECT c.assignedTo, c.assignedAt, c.id,
-       (SELECT createdAt FROM customer_follow_ups WHERE customerId = c.id ORDER BY createdAt ASC LIMIT 1) as firstFollowUp
-     FROM customers c
-     WHERE c.assignedTo IS NOT NULL AND c.assignedAt IS NOT NULL`
-  ).all() as any[];
+  // 导购响应时间：使用LEFT JOIN + GROUP BY替代关联子查询
+  const guideFirstFollowUps = db.prepare(`
+    SELECT c.assignedTo, c.assignedAt, MIN(f.createdAt) as firstFollowUp
+    FROM customers c
+    LEFT JOIN customer_follow_ups f ON f.customerId = c.id
+    WHERE c.assignedTo IS NOT NULL AND c.assignedAt IS NOT NULL
+    GROUP BY c.id
+  `).all() as any[];
 
   const guideByPersonMap: Record<string, { total: number; count: number }> = {};
   let guideTotal = 0;
   let guideCount = 0;
 
-  for (const r of guideRows) {
+  for (const r of guideFirstFollowUps) {
     if (r.firstFollowUp) {
       const mins = diffMinutes(r.assignedAt, r.firstFollowUp);
       if (mins >= 0) {
@@ -297,42 +336,54 @@ router.get('/response-time-stats', authMiddleware, requireRole('admin'), (_req, 
   });
 });
 
-// GET /api/customers/guide-performance-stats — 导购绩效
-router.get('/guide-performance-stats', authMiddleware, requireRole('admin'), (_req, res) => {
-  const guides = db.prepare(
-    "SELECT DISTINCT assignedTo FROM customers WHERE assignedTo IS NOT NULL ORDER BY assignedTo"
-  ).all() as any[];
+// GET /api/customers/guide-performance-stats — 导购绩效（优化：单次聚合查询，消除N+1）
+router.get('/guide-performance-stats', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
+  // 1. 一次性获取所有导购的客户统计
+  const customerStats = db.prepare(`
+    SELECT 
+      assignedTo as guideName,
+      COUNT(*) as customerCount,
+      SUM(CASE WHEN followUpStatus = 'deal' THEN 1 ELSE 0 END) as dealCount,
+      COALESCE(SUM(CASE WHEN followUpStatus = 'deal' THEN dealAmount ELSE 0 END), 0) as totalDealAmount
+    FROM customers
+    WHERE assignedTo IS NOT NULL
+    GROUP BY assignedTo
+  `).all() as any[];
 
-  const result = guides.map((g) => {
-    const guideName = g.assignedTo;
-    const customerCount = (db.prepare("SELECT COUNT(*) as c FROM customers WHERE assignedTo = ?").get(guideName) as any).c;
-    const dealCount = (db.prepare("SELECT COUNT(*) as c FROM customers WHERE assignedTo = ? AND followUpStatus = 'deal'").get(guideName) as any).c;
-    const totalDealAmountRow = db.prepare("SELECT COALESCE(SUM(dealAmount), 0) as s FROM customers WHERE assignedTo = ? AND followUpStatus = 'deal'").get(guideName) as any;
-    const totalDealAmount = Number(totalDealAmountRow.s);
+  // 2. 一次性获取所有导购的第一条跟进时间（用于计算响应时间）
+  const firstFollowUps = db.prepare(`
+    SELECT c.assignedTo as guideName, c.assignedAt, MIN(f.createdAt) as firstFollowUp
+    FROM customers c
+    LEFT JOIN customer_follow_ups f ON f.customerId = c.id
+    WHERE c.assignedTo IS NOT NULL AND c.assignedAt IS NOT NULL
+    GROUP BY c.id
+  `).all() as any[];
 
-    // 响应时间
-    const guideRows = db.prepare(
-      `SELECT c.assignedAt, c.id,
-         (SELECT createdAt FROM customer_follow_ups WHERE customerId = c.id ORDER BY createdAt ASC LIMIT 1) as firstFollowUp
-       FROM customers c WHERE c.assignedTo = ? AND c.assignedAt IS NOT NULL`
-    ).all(guideName) as any[];
-
-    let respTotal = 0;
-    let respCount = 0;
-    for (const r of guideRows) {
-      if (r.firstFollowUp) {
-        const mins = diffMinutes(r.assignedAt, r.firstFollowUp);
-        if (mins >= 0) {
-          respTotal += mins;
-          respCount++;
-        }
+  // 3. 在内存中计算响应时间
+  const respMap: Record<string, { total: number; count: number }> = {};
+  for (const r of firstFollowUps) {
+    if (r.firstFollowUp) {
+      const mins = diffMinutes(r.assignedAt, r.firstFollowUp);
+      if (mins >= 0) {
+        if (!respMap[r.guideName]) respMap[r.guideName] = { total: 0, count: 0 };
+        respMap[r.guideName].total += mins;
+        respMap[r.guideName].count++;
       }
     }
+  }
 
+  // 4. 组装结果
+  const result = customerStats.map((s) => {
+    const guideName = s.guideName;
+    const customerCount = Number(s.customerCount) || 0;
+    const dealCount = Number(s.dealCount) || 0;
+    const totalDealAmount = Number(s.totalDealAmount) || 0;
+    const resp = respMap[guideName];
+    
     return {
       guideName,
       customerCount,
-      avgResponseMinutes: respCount > 0 ? Math.round(respTotal / respCount) : 0,
+      avgResponseMinutes: resp ? Math.round(resp.total / resp.count) : 0,
       dealCount,
       dealRate: customerCount > 0 ? Number((dealCount / customerCount).toFixed(4)) : 0,
       totalDealAmount,
@@ -340,30 +391,28 @@ router.get('/guide-performance-stats', authMiddleware, requireRole('admin'), (_r
     };
   });
 
-  // 按成交率降序排列
   result.sort((a, b) => b.dealRate - a.dealRate);
-
   return res.json(result);
 });
 
 // GET /api/customers/channel-stats — 渠道统计
-router.get('/channel-stats', authMiddleware, requireRole('admin'), (_req, res) => {
+router.get('/channel-stats', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
   const rows = db.prepare(
     "SELECT source, COUNT(*) as count FROM customers WHERE source IS NOT NULL GROUP BY source ORDER BY count DESC"
   ).all() as any[];
 
-  const total = rows.reduce((a, r) => a + r.count, 0);
+  const total = rows.reduce((a, r) => a + Number(r.count), 0);
   const result = rows.map((r) => ({
     source: r.source,
-    count: r.count,
-    percentage: total > 0 ? Number(((r.count / total) * 100).toFixed(1)) : 0,
+    count: Number(r.count),
+    percentage: total > 0 ? Number(((Number(r.count) / total) * 100).toFixed(1)) : 0,
   }));
 
   return res.json(result);
 });
 
 // GET /api/customers/channel-stats/by-store — 门店渠道统计
-router.get('/channel-stats/by-store', authMiddleware, requireRole('admin'), (_req, res) => {
+router.get('/channel-stats/by-store', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
   const rows = db.prepare(
     `SELECT s.name as storeName, c.source, COUNT(*) as count
      FROM customers c
@@ -373,7 +422,6 @@ router.get('/channel-stats/by-store', authMiddleware, requireRole('admin'), (_re
      GROUP BY s.name, c.source`
   ).all() as any[];
 
-  // 收集所有渠道名
   const channelSet = new Set<string>();
   const storeMap: Record<string, Record<string, number>> = {};
 
@@ -382,7 +430,7 @@ router.get('/channel-stats/by-store', authMiddleware, requireRole('admin'), (_re
     const source = r.source;
     channelSet.add(source);
     if (!storeMap[storeName]) storeMap[storeName] = {};
-    storeMap[storeName][source] = (storeMap[storeName][source] || 0) + r.count;
+    storeMap[storeName][source] = (storeMap[storeName][source] || 0) + Number(r.count);
   }
 
   const channels = Array.from(channelSet).sort();
@@ -394,14 +442,15 @@ router.get('/channel-stats/by-store', authMiddleware, requireRole('admin'), (_re
   return res.json({ channels, stores });
 });
 
-// GET /api/customers/export — 导出 Excel
+// GET /api/customers/export — 导出 Excel（优化：限制最大导出行数）
 router.get('/export', authMiddleware, requireRole('admin', 'guide'), (req: AuthenticatedRequest, res) => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const XLSX = require('xlsx-js-style');
 
   const { where, params } = getRoleFilter(req);
   const cond = where ? where + " AND status != 'pending'" : "WHERE status != 'pending'";
-  const rows = db.prepare(`SELECT * FROM customers ${cond} ORDER BY callTime DESC`).all(...params) as any[];
+  // 限制最多导出10000条，防止OOM
+  const rows = db.prepare(`SELECT * FROM customers ${cond} ORDER BY callTime DESC LIMIT 10000`).all(...params) as any[];
 
   const statusLabels: Record<string, string> = {
     pending: '未沟通',
@@ -448,7 +497,6 @@ router.get('/export', authMiddleware, requireRole('admin', 'guide'), (req: Authe
 
   const ws = XLSX.utils.aoa_to_sheet(data);
 
-  // 设置表头样式
   const headerStyle = {
     font: { bold: true, color: { rgb: 'FFFFFF' } },
     fill: { fgColor: { rgb: '1A7A4B' } },
@@ -461,7 +509,6 @@ router.get('/export', authMiddleware, requireRole('admin', 'guide'), (req: Authe
     }
   }
 
-  // 设置列宽
   ws['!cols'] = [
     { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 16 }, { wch: 30 }, { wch: 20 },
     { wch: 10 }, { wch: 20 }, { wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 20 },
@@ -591,17 +638,31 @@ router.post('/batch-set-source', authMiddleware, requireRole('admin'), (req, res
   return res.json({ success: true, updated: ids.length });
 });
 
-// ============ 智能分配算法 ============
+// ============ 智能分配算法（优化：批量查询） ============
 
-// 获取导购的成交率统计
-function getGuideStats(guideName: string): { totalCount: number; dealCount: number; dealRate: number } {
-  const totalCount = (db.prepare("SELECT COUNT(*) as c FROM customers WHERE assignedTo = ?").get(guideName) as any).c;
-  const dealCount = (db.prepare("SELECT COUNT(*) as c FROM customers WHERE assignedTo = ? AND followUpStatus = 'deal'").get(guideName) as any).c;
-  return {
-    totalCount,
-    dealCount,
-    dealRate: totalCount > 0 ? dealCount / totalCount : 0,
-  };
+// 批量获取所有导购的统计数据（替代循环中的多次查询）
+function batchGetGuideStats(): Record<string, { totalCount: number; dealCount: number; dealRate: number }> {
+  const rows = db.prepare(`
+    SELECT 
+      assignedTo as guideName,
+      COUNT(*) as totalCount,
+      SUM(CASE WHEN followUpStatus = 'deal' THEN 1 ELSE 0 END) as dealCount
+    FROM customers
+    WHERE assignedTo IS NOT NULL
+    GROUP BY assignedTo
+  `).all() as any[];
+
+  const result: Record<string, { totalCount: number; dealCount: number; dealRate: number }> = {};
+  for (const r of rows) {
+    const total = Number(r.totalCount) || 0;
+    const deal = Number(r.dealCount) || 0;
+    result[r.guideName] = {
+      totalCount: total,
+      dealCount: deal,
+      dealRate: total > 0 ? deal / total : 0,
+    };
+  }
+  return result;
 }
 
 // 加权分配算法
@@ -614,15 +675,14 @@ function weightedDistribute(
 
   const hasAnyHistory = guides.some((g) => g.totalCount > 0);
   const weights = guides.map((g) => {
-    if (!usePerformance) return 1; // 平均分配
-    if (!hasAnyHistory) return 1; // 无历史数据，平均分配
-    if (g.totalCount > 0) return g.dealRate; // 有历史，用成交率
-    return 0.1; // 无历史但有其他导购有历史，给小权重
+    if (!usePerformance) return 1;
+    if (!hasAnyHistory) return 1;
+    if (g.totalCount > 0) return g.dealRate;
+    return 0.1;
   });
 
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   if (totalWeight === 0) {
-    // 全部权重为0，平均分配
     const baseCount = Math.floor(n / guides.length);
     const remainder = n - baseCount * guides.length;
     return guides.map((g, i) => ({
@@ -632,7 +692,6 @@ function weightedDistribute(
     }));
   }
 
-  // 计算精确分配数和小数部分
   const results = guides.map((g, i) => {
     const exact = (n * weights[i]) / totalWeight;
     const base = Math.floor(exact);
@@ -640,7 +699,6 @@ function weightedDistribute(
     return { guideName: g.name, storeName: g.storeName, count: base, frac };
   });
 
-  // 分配余数（按小数部分降序）
   let assigned = results.reduce((a, r) => a + r.count, 0);
   const sorted = [...results].sort((a, b) => b.frac - a.frac);
   let idx = 0;
@@ -653,14 +711,14 @@ function weightedDistribute(
   return results.map((r) => ({ guideName: r.guideName, storeName: r.storeName, count: r.count }));
 }
 
-// 获取门店下的 active 导购
-function getStoreGuides(storeId: string): Array<{ name: string; storeName: string; dealRate: number; totalCount: number }> {
+// 获取门店下的 active 导购（优化：使用批量统计）
+function getStoreGuides(storeId: string, guideStatsMap: Record<string, any>): Array<{ name: string; storeName: string; dealRate: number; totalCount: number }> {
   const guides = db.prepare(
     "SELECT name FROM user_accounts WHERE role = 'guide' AND active = 1 AND storeId = ?"
   ).all(storeId) as any[];
 
   return guides.map((g) => {
-    const stats = getGuideStats(g.name);
+    const stats = guideStatsMap[g.name] || { totalCount: 0, dealCount: 0, dealRate: 0 };
     return {
       name: g.name,
       storeName: '',
@@ -682,7 +740,6 @@ function doAutoAssign(
 } {
   const totalProcessed = ids.length;
 
-  // 1. 查询客户并过滤 connected_interested
   const customers = db.prepare(
     `SELECT id, name, address, status FROM customers WHERE id IN (${ids.map(() => '?').join(',')})`
   ).all(...ids) as any[];
@@ -694,12 +751,28 @@ function doAutoAssign(
     return { assigned: [], unrecognized: [], filtered, totalProcessed };
   }
 
+  // 批量获取所有导购统计数据
+  const guideStatsMap = batchGetGuideStats();
+
+  // 批量获取所有门店信息
+  const allStores = db.prepare("SELECT id, name FROM stores").all() as any[];
+  const storeMap: Record<string, string> = {};
+  for (const s of allStores) {
+    storeMap[s.id] = s.name;
+  }
+
+  // 批量获取所有区县映射
+  const allMappings = db.prepare("SELECT district, storeId FROM district_store_mappings").all() as any[];
+  const districtStoreMap: Record<string, string> = {};
+  for (const m of allMappings) {
+    districtStoreMap[m.district] = m.storeId;
+  }
+
   const ts = now();
   const unrecognized: Array<{ id: string; name: string; address: string }> = [];
   const assignmentMap: Record<string, { guideName: string; storeName: string; customerIds: string[] }> = {};
 
   if (mode === 'performance') {
-    // 业绩分配：全局按成交率加权，不按区县分组
     const allGuides = db.prepare(
       "SELECT name, storeId FROM user_accounts WHERE role = 'guide' AND active = 1"
     ).all() as any[];
@@ -712,11 +785,10 @@ function doAutoAssign(
     }
 
     const guidesWithStats = allGuides.map((g) => {
-      const stats = getGuideStats(g.name);
-      const store = g.storeId ? db.prepare('SELECT name FROM stores WHERE id = ?').get(g.storeId) as any : null;
+      const stats = guideStatsMap[g.name] || { totalCount: 0, dealCount: 0, dealRate: 0 };
       return {
         name: g.name,
-        storeName: store ? store.name : '未绑定门店',
+        storeName: g.storeId ? (storeMap[g.storeId] || '未绑定门店') : '未绑定门店',
         dealRate: stats.dealRate,
         totalCount: stats.totalCount,
       };
@@ -724,22 +796,24 @@ function doAutoAssign(
 
     const distribution = weightedDistribute(interested.length, guidesWithStats, true);
 
-    // 按分配结果更新客户
     let customerIdx = 0;
     const assignedResult: Array<{ guideName: string; storeName: string; count: number }> = [];
-    for (const d of distribution) {
-      if (d.count > 0) {
-        const targetIds = interested.slice(customerIdx, customerIdx + d.count).map((c) => c.id);
-        customerIdx += d.count;
-        const stmt = db.prepare(
-          `UPDATE customers SET assignedTo = ?, assignedAt = ?, updatedAt = ? WHERE id = ?`
-        );
-        for (const id of targetIds) {
-          stmt.run(d.guideName, ts, ts, id);
+    const stmt = db.prepare(
+      `UPDATE customers SET assignedTo = ?, assignedAt = ?, updatedAt = ? WHERE id = ?`
+    );
+    const runUpdate = db.transaction(() => {
+      for (const d of distribution) {
+        if (d.count > 0) {
+          const targetIds = interested.slice(customerIdx, customerIdx + d.count).map((c) => c.id);
+          customerIdx += d.count;
+          for (const id of targetIds) {
+            stmt.run(d.guideName, ts, ts, id);
+          }
+          assignedResult.push({ guideName: d.guideName, storeName: d.storeName, count: d.count });
         }
-        assignedResult.push({ guideName: d.guideName, storeName: d.storeName, count: d.count });
       }
-    }
+    });
+    runUpdate();
 
     return { assigned: assignedResult, unrecognized: [], filtered, totalProcessed };
   }
@@ -756,24 +830,21 @@ function doAutoAssign(
     districtGroups[district].push(c);
   }
 
-  for (const [district, groupCustomers] of Object.entries(districtGroups)) {
-    // 查找区县对应的门店
-    const mapping = db.prepare(
-      'SELECT storeId FROM district_store_mappings WHERE district = ?'
-    ).get(district) as any;
+  const stmt = db.prepare(
+    `UPDATE customers SET assignedTo = ?, assignedAt = ?, updatedAt = ? WHERE id = ?`
+  );
 
-    if (!mapping) {
+  for (const [district, groupCustomers] of Object.entries(districtGroups)) {
+    const storeId = districtStoreMap[district];
+    if (!storeId) {
       for (const c of groupCustomers) {
         unrecognized.push({ id: c.id, name: c.name, address: c.address });
       }
       continue;
     }
 
-    const store = db.prepare('SELECT name FROM stores WHERE id = ?').get(mapping.storeId) as any;
-    const storeName = store ? store.name : '未知门店';
-
-    // 查找门店下的 active 导购
-    const guides = getStoreGuides(mapping.storeId);
+    const storeName = storeMap[storeId] || '未知门店';
+    const guides = getStoreGuides(storeId, guideStatsMap);
     if (guides.length === 0) {
       for (const c of groupCustomers) {
         unrecognized.push({ id: c.id, name: c.name, address: c.address });
@@ -781,27 +852,18 @@ function doAutoAssign(
       continue;
     }
 
-    // 为导购设置 storeName
     guides.forEach((g) => (g.storeName = storeName));
-
     const usePerformance = mode === 'auto';
     const distribution = weightedDistribute(groupCustomers.length, guides, usePerformance);
 
-    // 分配客户
     let customerIdx = 0;
     for (const d of distribution) {
       if (d.count > 0) {
         const targetIds = groupCustomers.slice(customerIdx, customerIdx + d.count).map((c) => c.id);
         customerIdx += d.count;
-
-        const stmt = db.prepare(
-          `UPDATE customers SET assignedTo = ?, assignedAt = ?, updatedAt = ? WHERE id = ?`
-        );
         for (const id of targetIds) {
           stmt.run(d.guideName, ts, ts, id);
         }
-
-        // 汇总到 assignmentMap
         if (!assignmentMap[d.guideName]) {
           assignmentMap[d.guideName] = { guideName: d.guideName, storeName: d.storeName, customerIds: [] };
         }
@@ -849,17 +911,31 @@ router.post('/performance-assign', authMiddleware, requireRole('admin'), (req, r
   return res.json(result);
 });
 
-// ============ 列表查询 ============
+// ============ 列表查询（优化：LEFT JOIN替代标量子查询） ============
 
 // GET /api/customers — 客户列表（分页+多维筛选）
 router.get('/', authMiddleware, (req: AuthenticatedRequest, res) => {
   const { page, pageSize } = parsePagination(req.query);
   const { where, params } = buildCustomerFilter(req);
 
+  // 先获取总数
   const total = (db.prepare(`SELECT COUNT(*) as c FROM customers ${where}`).get(...params) as any).c;
   const offset = (page - 1) * pageSize;
+
+  // 使用LEFT JOIN替代标量子查询计算quotationCount
   const rows = db
-    .prepare(`SELECT *, (SELECT COUNT(*) FROM quotations WHERE quotations.customerId = customers.id) AS quotationCount FROM customers ${where} ORDER BY createdAt DESC LIMIT ? OFFSET ?`)
+    .prepare(`
+      SELECT c.*, COALESCE(q.cnt, 0) AS quotationCount 
+      FROM customers c
+      LEFT JOIN (
+        SELECT customerId, COUNT(*) as cnt 
+        FROM quotations 
+        GROUP BY customerId
+      ) q ON q.customerId = c.id
+      ${where} 
+      ORDER BY c.createdAt DESC 
+      LIMIT ? OFFSET ?
+    `)
     .all(...params, pageSize, offset) as any[];
 
   const items = rows.map(formatCustomer);
@@ -888,35 +964,31 @@ router.patch('/:id/call-result', authMiddleware, requireRole('telesales', 'admin
   return res.json(formatCustomer(updated));
 });
 
-// PATCH /api/customers/:id/assign-guide — 分配导购（空字符串=取消分配）
+// PATCH /api/customers/:id/assign-guide — 分配导购
 router.patch('/:id/assign-guide', authMiddleware, requireRole('admin'), (req, res) => {
   const { guideName } = req.body || {};
-
   const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id) as any;
   if (!customer) return res.status(404).json({ message: '客户不存在' });
 
   const ts = now();
-  // guideName 为空字符串时取消分配
   db.prepare(
     `UPDATE customers SET assignedTo = ?, assignedAt = ?, updatedAt = ? WHERE id = ?`
-  ).run(guideName || null, guideName || null, ts, req.params.id);
+  ).run(guideName || null, guideName ? ts : null, ts, req.params.id);
 
   const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id) as any;
   return res.json(formatCustomer(updated));
 });
 
-// PATCH /api/customers/:id/assign-telesales — 分配电销（空字符串=取消分配）
+// PATCH /api/customers/:id/assign-telesales — 分配电销
 router.patch('/:id/assign-telesales', authMiddleware, requireRole('admin'), (req, res) => {
   const { telesalesName } = req.body || {};
-
   const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id) as any;
   if (!customer) return res.status(404).json({ message: '客户不存在' });
 
   const ts = now();
-  // telesalesName 为空字符串时取消分配
   db.prepare(
     `UPDATE customers SET telesalesName = ?, telesalesAssignedAt = ?, updatedAt = ? WHERE id = ?`
-  ).run(telesalesName || null, telesalesName || null, ts, req.params.id);
+  ).run(telesalesName || null, telesalesName ? ts : null, ts, req.params.id);
 
   const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id) as any;
   return res.json(formatCustomer(updated));
@@ -933,16 +1005,12 @@ router.patch('/:id/deal-status', authMiddleware, requireRole('guide', 'admin'), 
   const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id) as any;
   if (!customer) return res.status(404).json({ message: '客户不存在' });
 
-  // 成交/流失状态保护：已成交(deal)或已流失(lost)的客户状态仅管理员可修改，
-  // guide 角色无权改动（admin 可自由修改，包括从 deal 改回 following）。
   if (customer && (customer.followUpStatus === 'deal' || customer.followUpStatus === 'lost') && req.user!.role === 'guide') {
     return res.status(403).json({ message: '已成交/已流失的客户状态仅管理员可修改' });
   }
 
   const ts = now();
   if (followUpStatus === 'deal') {
-    // 若客户已有 status='deal' 的报价单，说明成交已通过报价单计入，
-    // 此处不重复计入：仅更新客户状态与成交时间，保留报价单同步的成交金额。
     const hasDealQuotation = !!(db
       .prepare("SELECT id FROM quotations WHERE customerId = ? AND status = 'deal' LIMIT 1")
       .get(req.params.id) as any);
@@ -985,7 +1053,7 @@ router.patch('/:id/remark', authMiddleware, requireRole('guide', 'admin'), (req,
   return res.json(formatCustomer(updated));
 });
 
-// GET /api/customers/:id/follow-ups — 获取跟进记录（含跟进导购姓名）
+// GET /api/customers/:id/follow-ups — 获取跟进记录
 router.get('/:id/follow-ups', authMiddleware, requireRole('guide', 'admin', 'telesales'), (req, res) => {
   const rows = db.prepare(
     `SELECT f.*, COALESCE(f.guideName, c.assignedTo) AS guideName
@@ -1017,7 +1085,7 @@ router.get('/:id/quotations', authMiddleware, requireRole('guide', 'admin', 'tel
   return res.json(rows);
 });
 
-// POST /api/customers/:id/follow-ups — 创建跟进记录（记录跟进导购姓名）
+// POST /api/customers/:id/follow-ups — 创建跟进记录
 router.post('/:id/follow-ups', authMiddleware, requireRole('guide', 'admin'), (req: AuthenticatedRequest, res) => {
   const { content, attachments } = req.body || {};
   if (!content || !content.trim()) {
@@ -1030,7 +1098,6 @@ router.post('/:id/follow-ups', authMiddleware, requireRole('guide', 'admin'), (r
   const id = uuid();
   const ts = now();
   const attachmentsJson = JSON.stringify(attachments || []);
-  // 记录当前跟进导购姓名（用于后续导购移交时追溯）
   const guideName = req.user!.name;
 
   db.prepare(
@@ -1038,7 +1105,6 @@ router.post('/:id/follow-ups', authMiddleware, requireRole('guide', 'admin'), (r
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   ).run(id, req.params.id, content.trim(), attachmentsJson, guideName, ts, ts);
 
-  // 若 followUpStatus=pending 则自动更新为 following
   if (customer.followUpStatus === 'pending') {
     db.prepare(
       `UPDATE customers SET followUpStatus = 'following', updatedAt = ? WHERE id = ?`

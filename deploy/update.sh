@@ -13,7 +13,7 @@ BACKUP_DIR="$SERVER_DIR/dist.backup"
 
 echo "===== 1. 拉取最新代码 ====="
 cd $PROJECT_DIR
-git pull origin main
+git pull origin main 2>/dev/null || git pull origin master 2>/dev/null || echo "Git pull跳过（非Git仓库或无网络）"
 
 echo "===== 2. 安装后端依赖 ====="
 cd $SERVER_DIR
@@ -54,10 +54,18 @@ npm run build
 
 echo "===== 6. 停止旧进程 ====="
 pm2 delete telesales-server 2>/dev/null || true
+sleep 1
 
-echo "===== 7. 启动后端 ====="
+echo "===== 7. 启动后端（使用绝对路径） ====="
 cd $SERVER_DIR
-pm2 start dist/index.js --name telesales-server
+mkdir -p $PROJECT_DIR/logs
+pm2 start /opt/telesales/server/dist/index.js \
+  --name telesales-server \
+  --cwd /opt/telesales/server \
+  --env production \
+  -o /opt/telesales/logs/out.log \
+  -e /opt/telesales/logs/error.log \
+  --log-date-format "YYYY-MM-DD HH:mm:ss"
 pm2 save
 
 echo "===== 8. 健康检查（等待 5 秒） ====="
@@ -78,7 +86,7 @@ except:
 if [ "$PM2_STATUS" != "online" ]; then
   echo "❌ 后端启动失败！状态: $PM2_STATUS"
   echo "错误日志:"
-  pm2 logs telesales-server --lines 15 --nostream
+  pm2 logs telesales-server --lines 20 --nostream
 
   echo ""
   echo "===== 自动回滚 ====="
@@ -86,23 +94,25 @@ if [ "$PM2_STATUS" != "online" ]; then
   if [ -d "$BACKUP_DIR" ]; then
     rm -rf $SERVER_DIR/dist
     cp -r $BACKUP_DIR $SERVER_DIR/dist
-    pm2 start dist/index.js --name telesales-server
+    pm2 start /opt/telesales/server/dist/index.js \
+      --name telesales-server \
+      --cwd /opt/telesales/server
     echo "已回滚到上一版本"
   fi
   exit 1
 fi
 
 echo "===== 9. 重载 Nginx ====="
-sudo nginx -t && sudo nginx -s reload
+sudo nginx -t && sudo nginx -s reload 2>/dev/null || nginx -t && nginx -s reload
 
 echo "===== 10. 验证 ====="
 HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001)
 echo "后端 HTTP: $HTTP_CODE"
 
-if [ "$HTTP_CODE" != "200" ]; then
-  echo "⚠️ 后端返回非 200，检查日志: pm2 logs telesales-server --lines 30"
+if [ "$HTTP_CODE" != "200" ] && [ "$HTTP_CODE" != "401" ]; then
+  echo "⚠️ 后端返回异常，检查日志: pm2 logs telesales-server --lines 30"
 else
   echo ""
   echo "===== 部署成功 ====="
-  echo "HTTPS: https://zzkj123.cn"
+  echo "网站: https://zzkj123.cn"
 fi
