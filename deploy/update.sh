@@ -28,10 +28,24 @@ fi
 
 echo "===== 4. 编译后端 ====="
 cd $SERVER_DIR
+# 先清除旧的 dist
+rm -rf dist
 npx tsc
+echo "编译完成，检查输出文件..."
+ls -la dist/index.js 2>/dev/null || { echo "❌ 编译失败: dist/index.js 不存在"; exit 1; }
+ls -la dist/db/index.js 2>/dev/null || { echo "❌ 编译失败: dist/db/index.js 不存在"; exit 1; }
+
 # 复制非 TS 资源文件到 dist
-cp src/db/schema.sql dist/db/schema.sql 2>/dev/null || true
-cp src/db/seed.ts dist/db/seed.js 2>/dev/null || true
+cp src/db/schema.sql dist/db/schema.sql
+echo "已复制 schema.sql 到 dist/db/"
+
+# 验证迁移代码确实在编译后的文件中
+if grep -q "allMigrations" dist/db/index.js; then
+  echo "✅ 迁移代码已正确编译"
+else
+  echo "❌ 迁移代码未编译到 dist/db/index.js，请检查"
+  exit 1
+fi
 
 echo "===== 5. 构建前端 ====="
 cd $PROJECT_DIR/client
@@ -44,6 +58,7 @@ pm2 delete telesales-server 2>/dev/null || true
 echo "===== 7. 启动后端 ====="
 cd $SERVER_DIR
 pm2 start dist/index.js --name telesales-server
+pm2 save
 
 echo "===== 8. 健康检查（等待 5 秒） ====="
 sleep 5
@@ -77,13 +92,10 @@ if [ "$PM2_STATUS" != "online" ]; then
   exit 1
 fi
 
-echo "===== 9. 保存 PM2 配置 ====="
-pm2 save
-
-echo "===== 10. 重载 Nginx ====="
+echo "===== 9. 重载 Nginx ====="
 sudo nginx -t && sudo nginx -s reload
 
-echo "===== 11. 验证 ====="
+echo "===== 10. 验证 ====="
 HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001)
 echo "后端 HTTP: $HTTP_CODE"
 
