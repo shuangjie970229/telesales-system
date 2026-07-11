@@ -3,6 +3,7 @@ import db from '../db';
 import { AuthenticatedRequest } from '../types';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now, parsePagination, paginate, diffMinutes } from '../utils/helpers';
+import { apiCache, clearApiCache } from '../utils/apiCache';
 
 const router = Router();
 
@@ -37,8 +38,8 @@ router.get('/all', authMiddleware, (_req, res) => {
   return res.json(rows.map(formatStore));
 });
 
-// GET /api/stores — 门店列表（分页+搜索）
-router.get('/', authMiddleware, requireRole('admin'), (req, res) => {
+// GET /api/stores — 门店列表（分页+搜索）- 缓存 30 秒（门店列表不常变）
+router.get('/', authMiddleware, requireRole('admin'), apiCache(30), (req, res) => {
   const { page, pageSize } = parsePagination(req.query);
   const keyword = (req.query.keyword as string || '').trim();
 
@@ -140,6 +141,7 @@ router.post('/', authMiddleware, requireRole('admin'), (req, res) => {
   ).run(id, name, address, phone || null, manager || null, openingDate || null, staffCount || 0, maxDiscount !== undefined ? Number(maxDiscount) : 0, ts, ts);
 
   const store = db.prepare('SELECT * FROM stores WHERE id = ?').get(id) as any;
+  clearApiCache('/api/stores');
   return res.status(201).json(formatStore(store));
 });
 
@@ -168,6 +170,7 @@ router.patch('/:id', authMiddleware, requireRole('admin'), (req, res) => {
   db.prepare(`UPDATE stores SET ${updates.join(', ')} WHERE id = ?`).run(...params);
 
   const updated = db.prepare('SELECT * FROM stores WHERE id = ?').get(req.params.id) as any;
+  clearApiCache('/api/stores');
   return res.json(formatStore(updated));
 });
 
@@ -185,6 +188,7 @@ router.delete('/:id', authMiddleware, requireRole('admin'), (req, res) => {
   db.prepare('DELETE FROM district_store_mappings WHERE storeId = ?').run(req.params.id);
   db.prepare('DELETE FROM stores WHERE id = ?').run(req.params.id);
 
+  clearApiCache('/api/stores');
   return res.json({ success: true });
 });
 

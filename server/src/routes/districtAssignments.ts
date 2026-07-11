@@ -2,11 +2,12 @@ import { Router } from 'express';
 import db from '../db';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now } from '../utils/helpers';
+import { apiCache, clearApiCache } from '../utils/apiCache';
 
 const router = Router();
 
-// GET /api/district-assignments — 映射列表
-router.get('/', authMiddleware, requireRole('admin'), (_req, res) => {
+// GET /api/district-assignments — 映射列表 - 缓存 60 秒
+router.get('/', authMiddleware, requireRole('admin'), apiCache(60), (_req, res) => {
   const rows = db.prepare(
     `SELECT d.id, d.district, d.storeId, s.name as storeName, d.createdAt, d.updatedAt
      FROM district_store_mappings d
@@ -52,6 +53,7 @@ router.post('/', authMiddleware, requireRole('admin'), (req, res) => {
      FROM district_store_mappings d LEFT JOIN stores s ON s.id = d.storeId WHERE d.id = ?`
   ).get(id) as any;
 
+  clearApiCache('/api/district-assignments');
   return res.status(201).json(row);
 });
 
@@ -61,6 +63,7 @@ router.delete('/:id', authMiddleware, requireRole('admin'), (req, res) => {
   if (!mapping) return res.status(404).json({ message: '映射不存在' });
 
   db.prepare('DELETE FROM district_store_mappings WHERE id = ?').run(req.params.id);
+  clearApiCache('/api/district-assignments');
   return res.json({ success: true });
 });
 

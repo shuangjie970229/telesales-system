@@ -129,6 +129,8 @@ interface FetchOptions extends RequestInit {
   autoRedirectOn401?: boolean
   /** 是否在错误时自动 toast（默认 true） */
   silentError?: boolean
+  /** 请求超时时间（毫秒），默认 15 秒 */
+  timeout?: number
 }
 
 function buildUrl(path: string, query?: Record<string, any>): string {
@@ -160,11 +162,14 @@ function buildUrl(path: string, query?: Record<string, any>): string {
   return url
 }
 
+// 默认请求超时时间（15 秒），避免跨境请求卡死太久
+const DEFAULT_TIMEOUT = 15000
+
 export async function apiFetch<T = any>(
   path: string,
   options: FetchOptions = {},
 ): Promise<T> {
-  const { parseJson = true, autoRedirectOn401 = true, silentError = false, headers, ...rest } = options
+  const { parseJson = true, autoRedirectOn401 = true, silentError = false, timeout = DEFAULT_TIMEOUT, headers, ...rest } = options
   const token = getToken()
   const finalHeaders: Record<string, string> = {
     ...(headers as Record<string, string>),
@@ -178,8 +183,15 @@ export async function apiFetch<T = any>(
 
   let res: Response
   try {
-    res = await fetch(path, { ...rest, headers: finalHeaders })
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeout)
+    res = await fetch(path, { ...rest, headers: finalHeaders, signal: controller.signal })
+    clearTimeout(timeoutId)
   } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      if (!silentError) toast.error('请求超时，请检查网络')
+      throw new ApiError('请求超时', 408)
+    }
     const msg = e?.message || '网络请求失败'
     if (!silentError) toast.error(msg)
     throw new ApiError(msg, 0)

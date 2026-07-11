@@ -20,6 +20,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ALL_NAV_ITEMS, useAuth } from '@/lib/auth'
 import type { NavItem } from '@/lib/auth'
+import { districtApi, leadChannelsApi, productCategoriesApi, storesApi, templatesApi } from '@/lib/services'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
 import {
@@ -77,6 +78,31 @@ export default function Layout() {
     setManageSheetOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [location.pathname])
+
+  // 预加载不常变化的静态数据，并行请求减少跨境延迟
+  // 登录后只需并行请求一次，后续页面切换直接使用缓存
+  React.useEffect(() => {
+    if (!account?.id) return
+    // 各角色按需预加载所需的静态数据，避免不必要的请求
+    const tasks: Promise<unknown>[] = [storesApi.list({}).catch(() => null)]
+    if (role === 'admin') {
+      tasks.push(
+        productCategoriesApi.list().catch(() => null),
+        templatesApi.list().catch(() => null),
+        leadChannelsApi.list().catch(() => null),
+        districtApi.list().catch(() => null),
+      )
+    } else if (role === 'guide') {
+      tasks.push(
+        productCategoriesApi.list().catch(() => null),
+        templatesApi.list().catch(() => null),
+      )
+    } else if (role === 'traffic') {
+      tasks.push(leadChannelsApi.list().catch(() => null))
+    }
+    // 并行预加载，不阻塞页面渲染
+    Promise.all(tasks)
+  }, [account?.id, role])
 
   // 当前角色可见的全部导航项
   const allItems = ALL_NAV_ITEMS.filter((item) => (role ? item.roles.includes(role) : false))

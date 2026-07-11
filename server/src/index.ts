@@ -30,6 +30,13 @@ app.use(compression({
   level: 6,
   threshold: 1024, // 大于 1KB 的响应才压缩
 }));
+
+// 保持连接复用
+app.use((req, res, next) => {
+  res.setHeader('Connection', 'keep-alive');
+  next();
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 

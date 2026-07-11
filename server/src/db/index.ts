@@ -49,5 +49,28 @@ for (const m of migrations) {
   }
 }
 
+// 创建性能索引
+const indexSqls = [
+  'CREATE INDEX IF NOT EXISTS idx_customers_createdAt ON customers(createdAt)',
+  'CREATE INDEX IF NOT EXISTS idx_customers_assignedTo ON customers(assignedTo)',
+  'CREATE INDEX IF NOT EXISTS idx_customers_storeId ON customers(storeId)',
+  'CREATE INDEX IF NOT EXISTS idx_quotations_customerId ON quotations(customerId)',
+  'CREATE INDEX IF NOT EXISTS idx_quotations_createdAt ON quotations(createdAt)',
+  'CREATE INDEX IF NOT EXISTS idx_quotations_status ON quotations(status)',
+  'CREATE INDEX IF NOT EXISTS idx_quotation_items_quotationId ON quotation_items(quotationId)',
+  'CREATE INDEX IF NOT EXISTS idx_leads_createdAt ON leads(createdAt)',
+  'CREATE INDEX IF NOT EXISTS idx_customer_follow_ups_customerId ON customer_follow_ups(customerId)',
+  'CREATE INDEX IF NOT EXISTS idx_sessions_accountId ON sessions(accountId)',
+  'CREATE INDEX IF NOT EXISTS idx_sessions_expiresAt ON sessions(expiresAt)',
+];
+for (const sql of indexSqls) {
+  try {
+    db.exec(sql);
+  } catch (e) {
+    // 索引可能已存在，忽略
+  }
+}
+console.log('[DB] 性能索引已就绪');
+
 export default db;
 export { DB_PATH, UPLOAD_DIR };

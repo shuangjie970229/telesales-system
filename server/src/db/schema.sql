@@ -309,3 +309,16 @@ CREATE INDEX IF NOT EXISTS idx_user_accounts_name_phone ON user_accounts(name, p
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
 CREATE INDEX IF NOT EXISTS idx_quotations_priceLevel ON quotations(priceLevel);
 CREATE INDEX IF NOT EXISTS idx_quotations_approvalStatus ON quotations(approvalStatus);
+
+-- 性能优化索引
+CREATE INDEX IF NOT EXISTS idx_customers_createdAt ON customers(createdAt);
+CREATE INDEX IF NOT EXISTS idx_customers_assignedTo ON customers(assignedTo);
+CREATE INDEX IF NOT EXISTS idx_customers_storeId ON customers(storeId);
+CREATE INDEX IF NOT EXISTS idx_quotations_customerId ON quotations(customerId);
+CREATE INDEX IF NOT EXISTS idx_quotations_createdAt ON quotations(createdAt);
+CREATE INDEX IF NOT EXISTS idx_quotations_status ON quotations(status);
+CREATE INDEX IF NOT EXISTS idx_quotation_items_quotationId ON quotation_items(quotationId);
+CREATE INDEX IF NOT EXISTS idx_leads_createdAt ON leads(createdAt);
+CREATE INDEX IF NOT EXISTS idx_customer_follow_ups_customerId ON customer_follow_ups(customerId);
+CREATE INDEX IF NOT EXISTS idx_sessions_accountId ON sessions(accountId);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiresAt ON sessions(expiresAt);

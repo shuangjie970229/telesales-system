@@ -3,6 +3,7 @@ import db from '../db';
 import { AuthenticatedRequest } from '../types';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now, safeParseJSON } from '../utils/helpers';
+import { apiCache, clearApiCache } from '../utils/apiCache';
 
 const router = Router();
 
@@ -18,8 +19,8 @@ function formatCategory(row: any): any {
 
 // ============ 列表查询 ============
 
-// GET /api/product-categories — 获取所有分类（含自定义字段）
-router.get('/', authMiddleware, (_req, res) => {
+// GET /api/product-categories — 获取所有分类（含自定义字段）- 缓存 60 秒（分类很少变）
+router.get('/', authMiddleware, apiCache(60), (_req, res) => {
   const rows = db.prepare(
     'SELECT * FROM product_categories ORDER BY sortOrder ASC, createdAt ASC'
   ).all() as any[];
@@ -60,6 +61,7 @@ router.post('/', authMiddleware, requireRole('admin'), (req: AuthenticatedReques
   );
 
   const category = db.prepare('SELECT * FROM product_categories WHERE id = ?').get(id) as any;
+  clearApiCache('/api/product-categories');
   return res.status(201).json(formatCategory(category));
 });
 
@@ -100,6 +102,7 @@ router.patch('/:id', authMiddleware, requireRole('admin'), (req: AuthenticatedRe
   db.prepare(`UPDATE product_categories SET ${updates.join(', ')} WHERE id = ?`).run(...params);
 
   const updated = db.prepare('SELECT * FROM product_categories WHERE id = ?').get(req.params.id) as any;
+  clearApiCache('/api/product-categories');
   return res.json(formatCategory(updated));
 });
 
@@ -117,6 +120,7 @@ router.delete('/:id', authMiddleware, requireRole('admin'), (req: AuthenticatedR
   }
 
   db.prepare('DELETE FROM product_categories WHERE id = ?').run(req.params.id);
+  clearApiCache('/api/product-categories');
   return res.json({ success: true });
 });
 

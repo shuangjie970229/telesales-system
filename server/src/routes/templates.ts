@@ -3,6 +3,7 @@ import db from '../db';
 import { AuthenticatedRequest } from '../types';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now } from '../utils/helpers';
+import { apiCache, clearApiCache } from '../utils/apiCache';
 
 const router = Router();
 
@@ -53,8 +54,8 @@ function formatTemplate(row: any): any {
 
 // ============ 模板列表 ============
 
-// GET /api/templates — 获取所有模板列表（公开，返回所有 active 模板）
-router.get('/', (_req, res) => {
+// GET /api/templates — 获取所有模板列表（公开，返回所有 active 模板）- 缓存 60 秒
+router.get('/', apiCache(60), (_req, res) => {
   const rows = db
     .prepare('SELECT * FROM quotation_templates WHERE active = 1 ORDER BY sortOrder ASC')
     .all() as any[];
@@ -142,6 +143,7 @@ router.post('/permissions', authMiddleware, requireRole('admin'), (req: Authenti
        WHERE p.id = ?`
     )
     .get(id) as any;
+  clearApiCache('/api/templates');
   return res.status(201).json(perm);
 });
 
@@ -151,6 +153,7 @@ router.delete('/permissions/:id', authMiddleware, requireRole('admin'), (req, re
   if (!perm) return res.status(404).json({ message: '权限记录不存在' });
 
   db.prepare('DELETE FROM template_permissions WHERE id = ?').run(req.params.id);
+  clearApiCache('/api/templates');
   return res.json({ success: true });
 });
 

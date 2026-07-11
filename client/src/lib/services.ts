@@ -1,4 +1,5 @@
 import { apiDelete, apiDownload, apiFetch, apiGet, apiPatch, apiPost } from './api'
+import { cachedRequest, clearCache, clearCacheByPrefix } from './cache'
 import type {
   AutoAssignResult,
   ChannelStatItem,
@@ -137,24 +138,50 @@ export const accountsApi = {
 // ============ 门店管理 ============
 
 export const storesApi = {
-  list: (q: { page?: number; pageSize?: number; keyword?: string }) =>
-    apiGet<Paginated<IStoreWithStats>>('/api/stores', q as any),
+  list: (q: { page?: number; pageSize?: number; keyword?: string }) => {
+    // 带分页或搜索参数的请求需要实时数据，不缓存
+    if (q && (q.page || q.pageSize || q.keyword)) {
+      return apiGet<Paginated<IStoreWithStats>>('/api/stores', q as any)
+    }
+    // 不带参数的请求（用于下拉选择等），缓存 5 分钟
+    return cachedRequest('stores:list', () =>
+      apiGet<Paginated<IStoreWithStats>>('/api/stores', q as any),
+      5 * 60 * 1000,
+    )
+  },
   all: () => apiGet<IStore[]>('/api/stores/all'),
   stats: () => apiGet<IStoreStats>('/api/stores/stats'),
   detail: (id: string) => apiGet<IStore>(`/api/stores/${id}`),
   detailStats: (id: string) => apiGet<IStoreDetailStats>(`/api/stores/${id}/stats`),
-  create: (payload: Partial<IStore>) => apiPost<IStore>('/api/stores', payload),
-  update: (id: string, payload: Partial<IStore>) => apiPatch<IStore>(`/api/stores/${id}`, payload),
-  remove: (id: string) => apiDelete(`/api/stores/${id}`),
+  create: (payload: Partial<IStore>) => {
+    clearCache('stores:list')
+    return apiPost<IStore>('/api/stores', payload)
+  },
+  update: (id: string, payload: Partial<IStore>) => {
+    clearCache('stores:list')
+    return apiPatch<IStore>(`/api/stores/${id}`, payload)
+  },
+  remove: (id: string) => {
+    clearCache('stores:list')
+    return apiDelete(`/api/stores/${id}`)
+  },
 }
 
 // ============ 分配规则 ============
 
 export const districtApi = {
-  list: () => apiGet<IDistrictAssignment[]>('/api/district-assignments'),
-  create: (payload: { district: string; storeId: string }) =>
-    apiPost<IDistrictAssignment>('/api/district-assignments', payload),
-  remove: (id: string) => apiDelete(`/api/district-assignments/${id}`),
+  list: () => cachedRequest('district-assignments:list', () =>
+    apiGet<IDistrictAssignment[]>('/api/district-assignments'),
+    5 * 60 * 1000,
+  ),
+  create: (payload: { district: string; storeId: string }) => {
+    clearCache('district-assignments:list')
+    return apiPost<IDistrictAssignment>('/api/district-assignments', payload)
+  },
+  remove: (id: string) => {
+    clearCache('district-assignments:list')
+    return apiDelete(`/api/district-assignments/${id}`)
+  },
 }
 
 // ============ 线索管理 ============
@@ -184,10 +211,22 @@ export const leadsApi = {
 }
 
 export const leadChannelsApi = {
-  list: () => apiGet<ILeadChannel[]>('/api/lead-channels'),
-  create: (payload: { name: string }) => apiPost<ILeadChannel>('/api/lead-channels', payload),
-  update: (id: string, payload: { name: string }) => apiPatch<ILeadChannel>(`/api/lead-channels/${id}`, payload),
-  remove: (id: string) => apiDelete(`/api/lead-channels/${id}`),
+  list: () => cachedRequest('lead-channels:list', () =>
+    apiGet<ILeadChannel[]>('/api/lead-channels'),
+    5 * 60 * 1000,
+  ),
+  create: (payload: { name: string }) => {
+    clearCache('lead-channels:list')
+    return apiPost<ILeadChannel>('/api/lead-channels', payload)
+  },
+  update: (id: string, payload: { name: string }) => {
+    clearCache('lead-channels:list')
+    return apiPatch<ILeadChannel>(`/api/lead-channels/${id}`, payload)
+  },
+  remove: (id: string) => {
+    clearCache('lead-channels:list')
+    return apiDelete(`/api/lead-channels/${id}`)
+  },
 }
 
 // ============ 产品管理 ============
@@ -205,10 +244,22 @@ export const productsApi = {
 // ============ 产品分类 ============
 
 export const productCategoriesApi = {
-  list: () => apiGet<IProductCategory[]>('/api/product-categories'),
-  create: (payload: Partial<IProductCategory>) => apiPost<IProductCategory>('/api/product-categories', payload),
-  update: (id: string, payload: Partial<IProductCategory>) => apiPatch<IProductCategory>(`/api/product-categories/${id}`, payload),
-  remove: (id: string) => apiDelete(`/api/product-categories/${id}`),
+  list: () => cachedRequest('product-categories:list', () =>
+    apiGet<IProductCategory[]>('/api/product-categories'),
+    5 * 60 * 1000,
+  ),
+  create: (payload: Partial<IProductCategory>) => {
+    clearCache('product-categories:list')
+    return apiPost<IProductCategory>('/api/product-categories', payload)
+  },
+  update: (id: string, payload: Partial<IProductCategory>) => {
+    clearCache('product-categories:list')
+    return apiPatch<IProductCategory>(`/api/product-categories/${id}`, payload)
+  },
+  remove: (id: string) => {
+    clearCache('product-categories:list')
+    return apiDelete(`/api/product-categories/${id}`)
+  },
 }
 
 // ============ 报价单 ============
@@ -234,7 +285,10 @@ export const quotationsApi = {
 // ============ 报价单模板 ============
 
 export const templatesApi = {
-  list: () => apiGet<IQuotationTemplate[]>('/api/templates'),
+  list: () => cachedRequest('templates:list', () =>
+    apiGet<IQuotationTemplate[]>('/api/templates'),
+    5 * 60 * 1000,
+  ),
   available: () => apiGet<IQuotationTemplate[]>('/api/templates/available'),
   permissions: () => apiGet<ITemplatePermission[]>('/api/templates/permissions'),
   grant: (data: { templateCode: string; targetType: 'user' | 'store'; targetId: string; targetName: string }) =>

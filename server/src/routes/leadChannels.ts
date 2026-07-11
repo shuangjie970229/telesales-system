@@ -2,11 +2,12 @@ import { Router } from 'express';
 import db from '../db';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { uuid, now } from '../utils/helpers';
+import { apiCache, clearApiCache } from '../utils/apiCache';
 
 const router = Router();
 
-// GET /api/lead-channels — 渠道列表
-router.get('/', authMiddleware, (_req, res) => {
+// GET /api/lead-channels — 渠道列表 - 缓存 60 秒
+router.get('/', authMiddleware, apiCache(60), (_req, res) => {
   const rows = db.prepare('SELECT * FROM lead_channels ORDER BY createdAt ASC').all() as any[];
   return res.json(rows);
 });
@@ -30,6 +31,7 @@ router.post('/', authMiddleware, requireRole('admin', 'traffic'), (req, res) => 
   ).run(id, name.trim(), ts, ts);
 
   const channel = db.prepare('SELECT * FROM lead_channels WHERE id = ?').get(id) as any;
+  clearApiCache('/api/lead-channels');
   return res.status(201).json(channel);
 });
 
@@ -53,6 +55,7 @@ router.patch('/:id', authMiddleware, requireRole('admin'), (req, res) => {
   db.prepare('UPDATE lead_channels SET name = ?, updatedAt = ? WHERE id = ?').run(name.trim(), ts, req.params.id);
 
   const updated = db.prepare('SELECT * FROM lead_channels WHERE id = ?').get(req.params.id) as any;
+  clearApiCache('/api/lead-channels');
   return res.json(updated);
 });
 
@@ -67,6 +70,7 @@ router.delete('/:id', authMiddleware, requireRole('admin'), (req, res) => {
   }
 
   db.prepare('DELETE FROM lead_channels WHERE id = ?').run(req.params.id);
+  clearApiCache('/api/lead-channels');
   return res.json({ success: true });
 });
 
