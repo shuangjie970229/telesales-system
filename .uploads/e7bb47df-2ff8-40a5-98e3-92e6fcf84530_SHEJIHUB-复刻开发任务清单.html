@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHEJIHUB 复刻开发任务清单</title>
+<style>
+  :root{--paper:#F6F4F0;--surface:#FFFDF8;--ink:#1F1B16;--ink2:#5E554A;--ink3:#7B7266;--line:#E2DED7;--line2:#D1CBC1;--accent:#8C6A43;--accent2:#6F5233;--wash:#F0E9DE;--deep:#1E2A33;--p0:#9B3D3D;--p1:#9A5B32;--p2:#4B6B5A;--code:#F3F1ED}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",Arial,sans-serif;font-size:13.5px;line-height:1.7}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 26px 90px}
+  header{background:var(--deep);color:#F6F4F0;padding:42px 0 34px;border-bottom:4px solid var(--accent)}
+  header .wrap{padding-bottom:0}
+  .kicker{font-size:12px;letter-spacing:.2em;color:#C9BBA5;margin-bottom:10px}
+  h1{font-size:30px;margin:0 0 10px;font-weight:600}
+  .sub{color:#C7D0D6;font-size:14px;max-width:900px;margin:0}
+  .meta{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px}
+  .meta span{font-size:12px;border:1px solid #43535E;padding:5px 10px;color:#D8DEE2}
+  h2{font-size:21px;margin:48px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink);font-weight:600}
+  h3{font-size:16px;margin:26px 0 6px;font-weight:600;color:var(--accent2)}
+  p{margin:8px 0}
+  ul{margin:8px 0;padding-left:20px}
+  li{margin:3px 0}
+  .lead{background:var(--surface);border-left:4px solid var(--accent);padding:16px 20px;margin:20px 0}
+  .note{background:var(--wash);border:1px solid #E1D4C1;padding:12px 16px;margin:14px 0;font-size:12.5px}
+  table{width:100%;border-collapse:collapse;background:var(--surface);margin:12px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+  th{background:#EFEBE4;font-weight:600}
+  tbody tr:nth-child(even){background:#FBFAF8}
+  code{font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;background:var(--code);padding:1px 4px;border-radius:3px;color:#2C4A5B}
+  pre{background:var(--code);border:1px solid var(--line);border-left:3px solid var(--accent);padding:14px 16px;overflow:auto;font-size:12px;line-height:1.55}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;border:1px solid var(--line2);color:var(--ink2);background:#fff;white-space:nowrap}
+  .p0{color:var(--p0)!important;border-color:#DDB9B4!important}.p1{color:var(--p1)!important;border-color:#DCC3AE!important}.p2{color:var(--p2)!important;border-color:#BFD0C7!important}
+  .tick{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+  .id{font-family:"SFMono-Regular",Consolas,monospace;font-weight:600;color:var(--accent2);white-space:nowrap}
+  .phase-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .phase-prog{font-size:12px;color:var(--ink3)}
+  .bar{height:6px;background:#E7E2DA;border-radius:3px;overflow:hidden;flex:1;min-width:120px;max-width:260px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width 220ms ease}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
+  .sum{background:var(--surface);border:1px solid var(--line);padding:14px 16px}
+  .sum b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+  .sum span{font-size:12px;color:var(--ink3)}
+  .totalbar{background:var(--surface);border:1px solid var(--line);padding:14px 18px;margin:18px 0}
+  .totalbar .bar{max-width:none;margin-top:8px}
+  footer{border-top:1px solid var(--line2);margin-top:60px;padding-top:14px;font-size:12px;color:var(--ink3)}
+  @media print{body{background:#fff}.wrap{max-width:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}table,.sum,.note{page-break-inside:avoid}h2{page-break-after:avoid}.tick{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kicker">FULL WBS · REPLICATION TASK CHECKLIST · v1.0</div>
+  <h1>SHEJIHUB 复刻开发任务清单</h1>
+  <p class="sub">按《SHEJIHUB 全站复刻开发需求文档》拆分的全量开发工作包，覆盖基础架构、账号权限、数据 API、全局框架、15 个用户端页面、报价引擎与导出、团队与支付、14 项后台能力、小程序跨端、改进项与测试上线。可在文档内勾选任务跟踪进度。</p>
+  <div class="meta"><span>主任务：120（含子项里程碑 134）</span><span>阶段：A–J 共 10 组</span><span>日期：2026-12-03</span><span>依据：全站复刻开发需求文档 v1</span></div>
+</div></header>
+
+<div class="wrap">
+
+<div class="lead"><b>使用方式：</b>每一行是一个可独立指派的开发任务。勾选左侧复选框即可记录完成；打印时复选框状态会保留。优先级 <span class="tag p0">P0</span> 为上线必须、<span class="tag p1">P1</span> 为首版后补齐、<span class="tag p2">P2</span> 为体验与规范化改进。依赖列中的编号指本清单内任务。</div>
+
+<div class="totalbar">
+  <div style="display:flex;justify-content:space-between"><b>总进度</b><span id="totalText">0 / 134（0%）</span></div>
+  <div class="bar"><i id="totalBar"></i></div>
+</div>
+
+<div class="summary">
+  <div class="sum"><b id="sumP0">0</b><span>P0 上线必须任务</span></div>
+  <div class="sum"><b id="sumP1">0</b><span>P1 首版后补齐任务</span></div>
+  <div class="sum"><b id="sumP2">0</b><span>P2 改进任务</span></div>
+  <div class="sum"><b>15 / 14 / 13</b><span>用户页 / 后台页 / 小程序页</span></div>
+</div>
+
+<div class="note"><b>合规提醒：</b>复刻的是功能与架构，不是代码或品牌。所有页面、图标、文案、视觉必须自行设计；目标站点的源码、标识与图片不得复制。</div>
+
+<h2>A · 基础架构与平台能力</h2>
+<div class="phase-head"><h3>A0 工程底座</h3><span class="phase-prog" data-prog="A"></span><div class="bar"><i data-bar="A"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A01</td><td>技术栈与工程脚手架</td><td>Vue 3 + Vite 或 React + Vite；统一路由、状态管理、组件目录；区分 dev / staging / prod 配置；禁止把业务密钥写前端。</td><td>本地启动成功；构建产物可独立部署；环境变量切换不串环境。</td><td>—</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A02</td><td>CI/CD 与部署流水线</td><td>前端静态托管、API 服务、数据库迁移脚本；构建前类型检查与 lint；发版版本号写入页面。</td><td>一次提交可自动构建部署；回滚可取上一版产物。</td><td>A01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A03</td><td>统一 API 框架</td><td>REST 路由、请求校验、统一响应 <code>{ok,data,error,code}</code>、错误码表、请求日志、超时与限流。</td><td>所有接口返回结构一致；参数错误有明确 code；日志可按 requestId 追踪。</td><td>A01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A04</td><td>数据库设计与迁移</td><td>建立 Project / Quote / BasePrice / MainMaterial / AuxMaterial / Supplier / SiteChecklist / Ledger / QuoteTemplate / Member / Order / RedeemCode / InviteCode / Banner / Notice / Feedback / ModuleVisibility / UserProfile / AuditLog / QuoteVersion 表；版本号迁移脚本。</td><td>迁移可重复执行；字段类型、索引、唯一约束齐全；无手工改库。</td><td>A01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A05</td><td>owner / tenant 隔离中间件</td><td>所有业务查询强制注入 ownerId（SaaS 版再叠 tenantId）；服务端会话为唯一可信来源，前端传的 ownerId 一律不信任。</td><td>用 A 账号 token 查询 B 账号资源返回 403/404；跨租户测试 20 项全过。</td><td>A03,A04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A06</td><td>本地缓存与同步策略</td><td>浏览器本地只做缓存；版本号 + updatedAt；字段级 patch；删除墓碑；离线队列；冲突提示。</td><td>两端先后改不同字段不丢；同字段冲突可见；清缓存不影响服务端数据。</td><td>A04,A05</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A07</td><td>压缩与大数据载荷</td><td>报价大载荷统一一种无损压缩（建议 deflate-raw + base64url）；保留旧 LZString / D1 导入兼容；大小上限与校验。</td><td>3MB 级报价往返无损；坏数据有明确报错；不再出现双算法混用。</td><td>A03</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A08</td><td>文件上传与图片压缩</td><td><code>/api/upload</code>；JPG/PNG/WebP 白名单；客户端压缩；尺寸限制；云存储路径规范化。</td><td>超限文件被拒；上传后返回可访问 URL；图片不丢 EXIF 中的方向信息。</td><td>A03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A09</td><td>访问埋点</td><td><code>/api/track/visit</code>；匿名 vid；PV/UV 当日去重；后台页与自动化请求不计。</td><td>后台统计能看到今日/累计 PV、UV；刷新不重复计 UV。</td><td>A03,A04</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="A"></td><td class="id">A10</td><td>审计日志中心</td><td>记录登录、改价、报价保存/导出、成员变更、支付、删除；含操作人、IP、目标、前后值摘要。</td><td>关键操作 100% 有日志；日志不可前端删除；可按人和时间筛选。</td><td>A04,A05</td><td><span class="tag p0">P0</span></td></tr>
+</tbody>
+</table>
+
+<h2>B · 账号、权限、会员与支付</h2>
+<div class="phase-head"><h3>B0 身份体系</h3><span class="phase-prog" data-prog="B"></span><div class="bar"><i data-bar="B"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B01</td><td>手机号验证码登录</td><td>手机号输入、短信发送、验证码校验、登录/注册合一；错误次数限制；服务条款与隐私政策勾选。</td><td>验证码错误 5 次锁定 15 分钟；未勾选条款不能登录；无验证码绕过。</td><td>A03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B02</td><td>微信扫码登录</td><td>二维码生成、轮询确认、绑定手机号；二维码失败可切换手机号登录。</td><td>扫码确认后登录成功；过期二维码不可用；失败有明确提示。</td><td>B01</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B03</td><td>会话与令牌管理</td><td>Bearer token 或 httpOnly Cookie；有效期、续期、主动下线、异地登录提示。</td><td>退出后 token 失效；过期 token 访问接口 401；可查看在线会话。</td><td>A03,B01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B04</td><td>个人中心与资料</td><td>头像上传、昵称、邮箱、用户 ID 复制、企业资料（名称/统一社会信用代码/地址）用于报价单与合同抬头。</td><td>企业资料变更后新报价单抬头同步；头像 2MB 限制生效。</td><td>A08,B03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B05</td><td>换绑手机号</td><td>当前手机号验证 + 新手机号短信验证码；服务端原子换绑。</td><td>换绑后旧手机号不能登录；新手机号可登录；验证码一次性。</td><td>B01,B04</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B06</td><td>会员权益兑换码</td><td>输入兑换码；单次/可复用；个人版/团队版/拓展人员；有效期 7 天~12 个月；去重与审计。</td><td>同一码重复兑换被拒；拓展席位即时生效；兑换记录可查。</td><td>B07</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B07</td><td>套餐与权益模型</td><td>试用版 / 免费版 / 个人版 ¥99/年 / 团队版 ¥399/年；配额：成员、项目、CAD 席、存储、供应商；席位扩容 ¥99/席/年。</td><td>权益由服务端下发，前端只展示；超额时写入被拒并提示升级。</td><td>A04,A05</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B08</td><td>角色与权限矩阵</td><td>权限键 <code>site/system/template/analytics/team</code>；栏目级 rw/ro；客户报价默认只读（只能填数量）；团队管理仅主账号。</td><td>权限矩阵在服务端定义；前端仅按返回渲染；子账号访问团队管理被拒。</td><td>A05,B07</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B09</td><td>前端路由守卫</td><td>登录态校验、权限校验、只读态展示；无权限菜单置灰；点击提示联系主账号。</td><td>刷新页面不闪现无权限内容；受限菜单不可点击。</td><td>B08,D01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B10</td><td>服务端权限强制</td><td>所有读写接口按会话角色与权限键裁决；写操作额外校验 rw；只读账号写接口 403。</td><td>直接调用接口绕过前端也无权；无 localStorage 信任路径。</td><td>A05,B08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B11</td><td>试用状态与会员条</td><td>试用剩余天数、免费版/个人版/团队版标识、兑换入口、升级入口；到期降级为免费版且数据保留。</td><td>到期后只读/配额限制生效，历史数据不丢。</td><td>B07</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="B"></td><td class="id">B12</td><td>支付下单与状态轮询</td><td>微信/支付宝二维码；订单号；支付状态轮询；回调幂等；支付后立即提升权益。</td><td>重复回调不重复加权益；支付失败订单可重试；订单可查。</td><td>B07,G04</td><td><span class="tag p1">P1</span></td></tr>
+</tbody>
+</table>
+
+<h2>C · 数据模型与 API</h2>
+<div class="phase-head"><h3>C0 模块化数据服务</h3><span class="phase-prog" data-prog="C"></span><div class="bar"><i data-bar="C"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C01</td><td>工程项目 API</td><td>模块 <code>proj</code>；CRUD；字段 time/name/area/size/owner/phone/status/updated/operator/code/delivery/rooms；按 code 唯一。</td><td>同编号不重复；删除有墓碑；状态枚举固定。</td><td>A04,A05</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C02</td><td>基价 API</td><td>模块 <code>base</code>；按项目 + 工艺分类；l 人工费、m 材料费、对外报价、说明、单位。</td><td>公式由服务端重算；前端传入的金额字段被忽略。</td><td>C01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C03</td><td>主材 API</td><td>模块 <code>main</code>；供货价、对外报价、品牌、规格、分类、供应商关联、图示、环保等级。</td><td>供应商变更时联系人/电话/地址自动带出；利润字段一致。</td><td>C01,C05</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C04</td><td>辅材 API</td><td>模块 <code>aux</code>；规格、品牌、参考单价、供货价、对外报价；系数批量改价。</td><td>批量改价可预览影响范围；改价有审计。</td><td>C01</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C05</td><td>供应商 API</td><td>名称、类别、联系人、电话、合作状态、主营范围、地址、照片、关联材料数；从供应商新增材料。</td><td>供应商删除时关联材料不丢；照片可访问。</td><td>C01,A08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C06</td><td>报价单 API</td><td><code>/api/quote</code> GET/POST；spaces/baseSpaces/mainSpaces/modSpaces；meta；items 含 id/type/cat/name/unit/qty/price/l/m/d；按项目取最新报价。</td><td>金额服务端 round(2)；一项目一活报价；历史版本留痕。</td><td>C01,F03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C07</td><td>报价模板 API</td><td>模板对象：封面/详情/总价/分类页样式、全局颜色、LOGO、编号、费率、说明、自动命名规则。</td><td>模板可版本化；应用模板后报价可重算。</td><td>C06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C08</td><td>工地清单 API</td><td>模块 <code>sitechk</code>；13 阶段 → 任务 → 开始时间/施工天数/完成/记录/问题/照片/顺序；版本号 patch。</td><td>跨端同步不整份覆盖；照片两端可见；演示项目不推云端。</td><td>C01,A06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C09</td><td>工地记账 API</td><td>工地、总工程款、已收、支出、收款人、阶段、费用类别、账户、日期、凭证≤3、备注；统计分析。</td><td>毛利/毛利率口径一致；凭证数限制生效。</td><td>C01,A08</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C10</td><td>物料手册 API</td><td>模块 <code>mused</code>；按项目聚合已用主材/辅材；供应商信息同步；手册页配置。</td><td>报价改物料后手册重新生成；供应商字段不手工覆盖。</td><td>C03,C04,C06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C11</td><td>系统默认与模块显隐 API</td><td><code>/api/system/defaults/:mod</code>；<code>moduleVisibility</code> 8 键（quote/contract/survey/delivery/material-manual/accounting/site-manage/gantt）；后台保存、用户端拉取。</td><td>开关变更后用户刷新即生效；普通用户不能读管理员配置。</td><td>A05,G11</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C12</td><td>数据导入导出与备份</td><td>全模块 JSON 导出/导入；版本字段；导入前校验与预览；备份文件可恢复到新账号。</td><td>导出文件可在另一环境导入；不兼容版本给出迁移提示。</td><td>A04,A07</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C13</td><td>演示数据服务</td><td>演示工程与演示报价独立命名空间；只写本机；不推云端；不跨账号共享；按需加载。</td><td>演示项目操作不污染真实数据；体积不超过约定阈值。</td><td>C01,C06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="C"></td><td class="id">C14</td><td>小程序打开链接 API</td><td><code>/api/miniapp-open?page=&amp;query=&amp;force=</code>；生成小程序跳转链接或二维码；白名单页面。</td><td>非法 page 被拒；链接在微信中可打开对应页面。</td><td>A03,H09</td><td><span class="tag p2">P2</span></td></tr>
+</tbody>
+</table>
+
+<h2>D · 全局框架与共享组件</h2>
+<div class="phase-head"><h3>D0 外壳与公共能力</h3><span class="phase-prog" data-prog="D"></span><div class="bar"><i data-bar="D"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D01</td><td>应用外壳与导航</td><td>顶栏（小程序入口、兑换码、意见反馈、试用状态、头像）、左侧四组菜单（项目管理/报价系统/模板管理/系统设置）、收起菜单、移动端折叠。</td><td>导航顺序与文档一致；移动端可用；无权限项置灰。</td><td>B08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D02</td><td>页脚与合规信息</td><td>公司名称、ICP 备案、公安备案、增值电信许可链接；服务端配置可更新。</td><td>链接可打开；信息与备案一致。</td><td>D01</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D03</td><td>导航跳转与权限守卫</td><td>导航点击委托、服务端权限裁决后解除前端锁；无权限点击提示。</td><td>直接输入 URL 也被服务端与路由双重拦截。</td><td>B09,B10</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D04</td><td>会员条与兑换入口</td><td>试用倒计时、版本标签、兑换码弹窗、升级入口。</td><td>到期状态准确；兑换成功条立即刷新。</td><td>B06,B11</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D05</td><td>模板菜单显隐控制</td><td>读取 moduleVisibility；管理员读完整配置；本地缓存兜底；菜单组全隐藏时整组隐藏。</td><td>后台关闭“进度表”后用户端刷新即隐藏。</td><td>C11,B10</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D06</td><td>项目选择器与跨页同步</td><td>全局“当前项目”；切换后各页数据联动；团队项目合并；删除墓碑生效。</td><td>切换项目后报价/工地/手册数据一致；已删项目不复活。</td><td>C01,A06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D07</td><td>意见反馈入口</td><td>类型（功能建议/问题反馈/体验吐槽）、内容、联系方式、提交时间；后台可处理。</td><td>提交后后台可见；状态回写用户端可见（若设计需要）。</td><td>G09</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="D"></td><td class="id">D08</td><td>分享与微信 SDK 封装</td><td>微信 JS SDK 签名、分享卡片标题/描述/图片、小程序链接兼容。</td><td>微信内分享卡片正常；非微信环境降级不报错。</td><td>A03</td><td><span class="tag p2">P2</span></td></tr>
+</tbody>
+</table>
+
+<h2>E · 用户端业务页面（15 页）</h2>
+<div class="phase-head"><h3>E0 页面实现</h3><span class="phase-prog" data-prog="E"></span><div class="bar"><i data-bar="E"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">页面 / 任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E01</td><td>数据看板</td><td>项目/主材/辅材/供应商数量；项目筛选；预算、成本、利润、利润率；成本构成（施工/主材/其他）；基价按工艺分类的成本；主材按分类的成本；空态引导。</td><td>数量与真实数据一致；金额口径与报价汇总一致；无空图表占位。</td><td>C01,C02,C03,C04,C05,C06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E02</td><td>工程项目列表</td><td>状态统计（已开工/待合作/未施工/已完成）与本月统计；新建、批量复制、搜索、筛选；表格字段时间/编号/名称/地址/业主/电话/状态/操作人。</td><td>新建表单校验；批量复制生成新编号；筛选结果正确；删除不复活。</td><td>C01,D06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E03</td><td>客户报价：三种模式</td><td>全案报价、快速报价、套餐报价；切换模式不改变同一项目的数据源；模式说明清楚。</td><td>三模式切换不丢数据；同一项目始终一份活报价。</td><td>C06,F03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E04</td><td>房屋结构设置</td><td>客厅/餐厅/走廊/玄关/厨房/主卧/次卧/儿童房/书房/阳台/主卫/次卫/庭院/露台/自定义空间；数量（间）与面积（㎡）；0 表示不含；面积带入地坪类项目数量。</td><td>保存后自动生成/移除空间报价栏；地坪类数量自动带入且可改。</td><td>C06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E05</td><td>报价明细编辑</td><td>按空间/按工艺添加条目；从基价/主材/辅材/价格库带入；自定义条目；编辑名称、规格、单位、数量、单价、说明、图示；删除；小计。</td><td>条目字段完整；金额实时计算；只读成员只能改数量。</td><td>C02,C03,C04,C06,B08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E06</td><td>Excel 导入</td><td>支持 xlsx/xls/csv；仅识别“空间 / 项目名称 / 数量”三列；忽略封面、日期、税率、总价、主材；浏览器内解析；导入预览与确认。</td><td>三列以外数据不被写入；预览与写入一致；错误行有提示。</td><td>C06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E07</td><td>报价费率与编号</td><td>设计费率、管理费率、默认税率；恢复默认值；报价编号、报价日期、建筑面积、标题；合计与总计。</td><td>费率变更实时重算；编号格式统一；合计=Σ小计。</td><td>C06,F03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E08</td><td>报价排序与模板方案</td><td>按空间排列 / 按工艺排列；模板方案一 / 方案二；应用后立即刷新预览。</td><td>两种排序数据一致；模板切换不丢条目。</td><td>C06,F05</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E09</td><td>报价实时预览与打印</td><td>实时预览；缩放；打印预览；封面、明细页、总价表；导出 PDF。</td><td>预览与 PDF 一致；分页不截断表格行。</td><td>F08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E10</td><td>数据导入导出（报价页）</td><td>导出当前报价数据；导入数据覆盖或合并；与全量备份区分。</td><td>导入前预览；可撤销；不覆盖其他项目。</td><td>C12</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E11</td><td>物料手册</td><td>全局 LOGO（上传/缩放/上下/左右/重置）、页脚文字、物料代码颜色；辅材表/主材表；项目已用物料；新建物料表；选物料；数量；供应商信息自动同步；A4 打印预览；手机预览二维码；导出 PDF。</td><td>手册内容与报价已用物料一致；供应商字段自动带出；PDF 与预览一致。</td><td>C10,A08,H04</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E12</td><td>工地管理</td><td>选工地；开工时间、开工天数、项目状态；整体进度（13 阶段等权）；工地动态、阶段顺序调整、全部展开；工地问题四类状态；照片上传；小程序同步。</td><td>进度=完成任务数/13；照片两端可见；冲突有版本提示。</td><td>C08,H06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E13</td><td>进度表（甘特）</td><td>选工地；开工/预计完工/总工期；设计阶段不计入；阶段任务拖拽建排期、拉伸改起止、整体平移；点击编辑名称日期；阶段/任务增删改与排序；撤销重做；横向滚动；A4 横向 PDF 导出。</td><td>拖拽后日期正确；撤销可恢复；PDF 横向且不含编辑按钮。</td><td>C08,H06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E14</td><td>基价管理 / 主材管理 / 辅材管理</td><td>三个价格库页：按项目维护；对外报价与供货价/人工材料费；利润；供应商联动；批量按系数改价；新建条目；存为默认；恢复默认；搜索。</td><td>公式一致；批量改价可预览；默认数据可恢复；审计有记录。</td><td>C02,C03,C04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E15</td><td>供应商管理</td><td>名称、类别、联系人、电话、合作状态、主营范围、地址、门头照片；统计总数/合作中/潜在/停止合作/关联材料；新建供应商；从供应商新增材料并回写主材/辅材。</td><td>统计准确；新增材料后主材/辅材页可见；照片可访问。</td><td>C05</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="E"></td><td class="id">E16</td><td>工地记账</td><td>总工程款、已收、回款进度、待收、总支出、毛利/率；收入/支出录入（金额、收款人、阶段、类别、账户、日期、凭证≤3、备注）；收支明细、按类别/收款人统计、阶段支出分布；小程序记账二维码。</td><td>四项核心数字口径一致；凭证限制生效；统计可展开到明细。</td><td>C09,H07</td><td><span class="tag p1">P1</span></td></tr>
+</tbody>
+</table>
+
+<h2>F · 报价引擎、模板与导出</h2>
+<div class="phase-head"><h3>F0 计算与输出</h3><span class="phase-prog" data-prog="F"></span><div class="bar"><i data-bar="F"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F01</td><td>基价公式引擎</td><td>对外报价 =（人工费 + 材料费）× 报价系数；批量重算全部项目；服务端计算。</td><td>前端传金额无效；批量前后差异可预览。</td><td>C02</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F02</td><td>主材/辅材系数引擎</td><td>对外报价 = 供货价 × 报价系数；利润 = 对外报价 − 供货价。</td><td>系数修改后利润同步；全员改价有审计。</td><td>C03,C04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F03</td><td>报价汇总与费率引擎</td><td>条目 = qty × price；按空间/工艺汇总；设计费率、管理费率、税率、损耗、折扣；总计；金额 round(2)。</td><td>与人工核算一致；浮点尾差消失；费率与模板可复现。</td><td>C06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F04</td><td>报价条目数据规范</td><td>统一 <code>{id,type,cat,name,unit,qty,price,l,m,d}</code>；l=人工费，m=材料/供货价，price=对外报价，d=工艺说明。</td><td>所有入口写入同结构；旧数据有迁移脚本。</td><td>C06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F05</td><td>报价模板方案一/二</td><td>两套模板；应用到客户报价；切换不丢数据；模板可随项目保存。</td><td>模板 A/B 输出差异明确且可预期。</td><td>C07</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F06</td><td>模板样式配置</td><td>全局颜色；分类标题栏背景/文字；封面 LOGO 上传、缩放、上下/左右、重置；背景字字号/上下/颜色；左上角标签；标题文字与上方横线；页脚文字；详情栏/总价表/分类页配置；项目缩略图与标题。</td><td>每项配置可保存、可重置、可预览；配置版本可回滚。</td><td>C07,A08</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F07</td><td>标题自动命名规则</td><td>按分类标题栏关键词匹配，命中后改写右上角标题；规则可编辑；一键应用当前分类。</td><td>含“拆除”→“拆改工程报价清单”；自定义规则生效。</td><td>F06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F08</td><td>PDF 导出（服务端）</td><td>报价单、物料手册、进度表三类 PDF；固定模板；页眉页脚；A4 竖版/横版；不依赖浏览器打印。</td><td>同一数据两次导出结果一致；字体嵌入；不截断行。</td><td>C06,C10,C08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F09</td><td>Excel 导出</td><td>章节行、节内编号、小计、汇总、注意事项；金额两位小数；与 PDF 同源。</td><td>Excel 与 PDF 金额一致；合并单元格不串行。</td><td>F03</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F10</td><td>报价版本与审计</td><td>每次保存生成版本；发客户生成快照；客户确认链接；变更走签证单，不回改历史。</td><td>可查看任意历史版本；确认后不可静默改价。</td><td>C06,A10</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F11</td><td>成本口径统一</td><td>统一成本字典：人工费/材料费/设备费/外协费/管理费；每条报价行携带成本价；成本构成页可拆分。</td><td>报价行成本价缺失时明确提示；统计与明细对得上。</td><td>C02,C03,C04,C06</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="F"></td><td class="id">F12</td><td>价目表版本管理</td><td>按分类/供应商/地区调价；生效日期；调价前预览影响范围；一键回滚。</td><td>历史报价不受新价目表影响；调价可审计。</td><td>C02,C03,C04</td><td><span class="tag p2">P2</span></td></tr>
+</tbody>
+</table>
+
+<h2>G · 团队、邀请与运营后台</h2>
+<div class="phase-head"><h3>G0 团队与后台</h3><span class="phase-prog" data-prog="G"></span><div class="bar"><i data-bar="G"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G01</td><td>团队管理页</td><td>成员席位数、项目额度、存储使用；成员列表（姓名/手机号/栏目权限/登录日期）；扩容入口。</td><td>数据来自服务端实时统计；子账号不可见。</td><td>B08,C11</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G02</td><td>添加团队成员</td><td>姓名、手机号、短信验证码；新成员默认无菜单权限；客户报价默认只读；可查看全部项目开关。</td><td>成员可用本人手机号登录；默认权限符合口径。</td><td>B01,B08,G01</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G03</td><td>成员权限配置</td><td>栏目勾选 + rw/ro；客户报价只读成员仅填数量；团队管理对子账号恒禁；变更即时生效。</td><td>权限变更后成员下次请求生效；无权限接口 403。</td><td>B08,B10,G02</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G04</td><td>订单管理</td><td>今日/累计订单与成交额；支付方式与状态筛选；订单号/套餐/用户/金额/方式/状态/时间；查询重置。</td><td>订单与支付回调一致；可导出（如需要）。</td><td>B12</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G05</td><td>兑换码管理（后台）</td><td>码库统计；单次/可复用；个人版/团队版/拓展人员；有效期 7/15 天~12 个月；生成数量；追加兑换码；码库修改。</td><td>生成码不重复；已兑换码不可改类型。</td><td>B06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G06</td><td>邀请码与推广员</td><td>每推广员 1 个专属码；多账号兑换；每账号限 1 次；仅个人版；7/15 天；分佣比例 10%~50%；收益汇总与返佣流水。</td><td>返佣计算与订单一致；重复兑换被拒。</td><td>B06,G04</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G07</td><td>Banner 管理</td><td>小程序首页轮播；最多 10 张；750×260 rpx；标题/副标题叠左下角；保存到服务器并重新加载。</td><td>超限张数被拒；图片比例提示准确。</td><td>A08</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G08</td><td>信息发布</td><td>公告/活动/更新/维护；仅弹一次或每次进入；生效起止；立即上线；小程序弹窗。</td><td>过期公告不再弹；展示方式生效。</td><td>H02</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G09</td><td>意见反馈管理</td><td>总数、待处理、已处理、本周新增；类型与状态筛选；内容、联系方式、时间；处理状态回写。</td><td>用户提交后后台可见；状态筛选正确。</td><td>D07</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G10</td><td>模板默认数据管理</td><td>按 module 编辑 base/main/aux/proj/quote/manual/catitems/accounting；重新加载；保存到服务器；查看用户端页面。</td><td>保存后新用户拿到默认；不影响已有用户已填字段。</td><td>C11</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G11</td><td>后台设置</td><td>菜单显隐 8 键；密码修改；客服二维码；小程序工作台入口排序/显示/标题/图标/预览；保存与重载。</td><td>改密码后旧密码失效；入口顺序同步小程序。</td><td>C11,A08</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G12</td><td>后台工地管理</td><td>后台侧查看与编辑工地清单，结构与小程序一致。</td><td>与用户端/小程序数据一致。</td><td>C08</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G13</td><td>后台进度表</td><td>后台侧进度表；演示项目仅本机，不跨端同步。</td><td>演示数据不污染真实项目。</td><td>C08,C13</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G14</td><td>合同/调查表/交付手册模板配置</td><td>后台开关存在；提供配置项与入口占位；如业务暂不使用，明确标注“未启用”，不伪造用户页。</td><td>开关状态可保存；不出现死链。</td><td>C11,G11</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G15</td><td>后台仪表盘</td><td>总用户（网页/小程序）、小程序访客、今日新增、7 日活跃、PV/UV、今日/累计订单与成交额、近 14 天趋势、用户类型分布、日期筛选。</td><td>数据与埋点/订单一致；趋势图无空占位。</td><td>A09,G04</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="G"></td><td class="id">G16</td><td>用户与会员管理</td><td>用户列表（套餐筛选/导出/详情/整理 ID）；会员管理（个人/团队/试用、7 天内到期、存储合计、卡片/列表）。</td><td>筛选与统计口径一致；用户详情可读。</td><td>B07,A04</td><td><span class="tag p1">P1</span></td></tr>
+</tbody>
+</table>
+
+<h2>H · 小程序与跨端</h2>
+<div class="phase-head"><h3>H0 小程序端</h3><span class="phase-prog" data-prog="H"></span><div class="bar"><i data-bar="H"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H01</td><td>小程序框架与登录</td><td>手机号/微信登录；大域名白名单；用户资料；权限复用服务端。</td><td>小程序与网页同一账号体系；无权限页面不可达。</td><td>B01,B02</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H02</td><td>首页工作台</td><td>入口排序/显示/图标由后台配置；公告弹窗（仅弹一次/每次）；Banner。</td><td>后台改配置后小程序下次进入生效。</td><td>G07,G08,G11</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H03</td><td>项目与报价页</td><td><code>pages/projects/projects</code>、<code>pages/quote/quote</code>；项目选择；报价数量录入；与网页同源。</td><td>网页改价后小程序读到最新；数量录入权限一致。</td><td>C01,C06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H04</td><td>报价预览页</td><td><code>pages/quotePreview/quotePreview</code>；由网页生成的链接打开；只读预览。</td><td>链接在微信内可打开；预览与网页一致。</td><td>C14</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H05</td><td>价格库与供应商页</td><td><code>baseprice</code>、<code>mainmat</code>、<code>auxmat</code>、<code>supplier</code>；查看与基础录入。</td><td>与网页端数据一致；权限一致。</td><td>C02,C03,C04,C05</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H06</td><td>物料手册 / 工地管理 / 进度表</td><td><code>manual</code>、<code>gantt</code> 及工地入口；与 sitechk 共用；照片上传；任务勾选。</td><td>任一端改动另一端可见；冲突有提示。</td><td>C08,C10</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H07</td><td>工地记账页</td><td><code>pages/accounting/accounting</code>；随手记账、凭证拍照、统计。</td><td>记账后网页端立即可见；凭证≤3。</td><td>C09</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H08</td><td>我的与联系客服</td><td><code>pages/mine/mine</code>；会员状态、二维码客服入口、兑换码。</td><td>二维码可识别；会员状态与网页一致。</td><td>B11,G11</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H09</td><td>跨端链接协议</td><td>统一 page/query 参数；白名单；force=link 降级；错误页。</td><td>非法参数不崩溃；降级提示清楚。</td><td>C14</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="H"></td><td class="id">H10</td><td>跨端同步与冲突处理</td><td>版本号 + 字段 patch；删除墓碑；演示数据隔离；同一工地避免双端整份覆盖。</td><td>并发修改不丢数据；演示数据不跨端。</td><td>A06,C08,C13</td><td><span class="tag p0">P0</span></td></tr>
+</tbody>
+</table>
+
+<h2>I · 已知问题改进项</h2>
+<div class="phase-head"><h3>I0 架构与体验债务</h3><span class="phase-prog" data-prog="I"></span><div class="bar"><i data-bar="I"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I01</td><td>去除 localStorage 主存储依赖</td><td>数据库为唯一可信源；本地仅缓存；自动云备份；一键恢复。</td><td>清浏览器缓存后数据仍在。</td><td>A04,A06,C12</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I02</td><td>工地清单并发冲突修复</td><td>字段级 patch、版本号、差异对比、用户选择保留哪一方。</td><td>双端同时编辑不静默丢数据。</td><td>C08,H10</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I03</td><td>权限服务端权威化</td><td>去掉本地权限作为裁决依据；接口按会话角色过滤；前端只做展示。</td><td>篡改 localStorage 无法越权。</td><td>B10</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I04</td><td>演示数据瘦身</td><td>按需分页；统一压缩；大小上限；校验与错误提示。</td><td>首屏不再加载 3MB 级载荷。</td><td>C13,A07</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I05</td><td>报价模式收敛</td><td>一个报价单 + 可切换视图；减少全案/快速/套餐多套渲染逻辑。</td><td>模式切换不产生重复数据。</td><td>E03</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I06</td><td>模板配置对象化</td><td>统一 schema；版本迁移；命名规范；避免 dh_cover_* 类散键。</td><td>配置可导出、可回滚、可校验。</td><td>C07,F06</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I07</td><td>报价版本与签证闭环</td><td>版本快照、客户确认、变更签证、历史不可改。</td><td>任意历史版本可复现当时金额。</td><td>F10</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I08</td><td>项目级/字段级权限</td><td>项目分配给成员；隐藏供货价与利润字段；操作审计。</td><td>只读成员看不到成本；接口层隐藏。</td><td>B08,B10,G03</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I09</td><td>服务端 PDF 替代浏览器打印</td><td>固定模板、页眉页脚、字体嵌入；导出与预览一致。</td><td>不同浏览器导出一致。</td><td>F08</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I10</td><td>价目表与调价治理</td><td>地区/分类/供应商价目表；生效日期；预览影响；回滚。</td><td>历史报价不受后续调价影响。</td><td>F12</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I11</td><td>支付回调幂等与权益校验</td><td>回调去重；权益服务端下发；订单状态机。</td><td>重复回调不重复加权益。</td><td>B12,G04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="I"></td><td class="id">I12</td><td>unslop 界面精修</td><td>单一暖中性色阶、一套线性图标、去彩色描边图标/emoji/多徽章/空图占位；尺寸线作为签名细节。</td><td>九轮审计清单全部通过；无渐变/发光/彩色阴影。</td><td>D01</td><td><span class="tag p2">P2</span></td></tr>
+</tbody>
+</table>
+
+<h2>J · 测试、验收与上线</h2>
+<div class="phase-head"><h3>J0 质量与交付</h3><span class="phase-prog" data-prog="J"></span><div class="bar"><i data-bar="J"></i></div></div>
+<table>
+<thead><tr><th style="width:60px">完成</th><th style="width:70px">编号</th><th style="width:22%">任务</th><th>功能点与交付物</th><th style="width:26%">验收标准</th><th style="width:12%">依赖</th><th style="width:8%">优先级</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J01</td><td>单元测试：公式与数据</td><td>基价公式、主材系数、报价汇总、费率、成本口径、压缩/解压、合并算法。</td><td>边界值（0、负数、浮点、空数组）全部覆盖。</td><td>F01,F02,F03,F04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J02</td><td>接口测试</td><td>鉴权、参数校验、owner 隔离、权限、错误码、幂等。</td><td>伪造 token / 越权 ID / 缺参数均按预期返回。</td><td>A03,A05,B10</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J03</td><td>隔离回归 25 项</td><td>跨角色、跨用户、跨项目、伪造 ownerId、无/坏 token、只读席位、停用账号。</td><td>25/25 通过，0 越权。</td><td>A05,B08,I03</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J04</td><td>E2E：报价闭环</td><td>登录 → 建客户/项目 → 房屋结构 → 从价格库组价 → 自定义条目 → 保存 → PDF → Excel。</td><td>全流程无 pageerror；金额一致。</td><td>E01–E10,F08,F09</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J05</td><td>E2E：工地与进度</td><td>建工地 → 阶段任务 → 进度勾选 → 甘特拖拽 → 跨端同步 → PDF。</td><td>两端数据一致；冲突提示正确。</td><td>E12,E13,H10</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J06</td><td>E2E：团队与支付</td><td>主账号加成员 → 权限勾选 → 子账号登录 → 只读限制 → 扩容支付 → 权益提升。</td><td>权限与权益即时生效；重复支付无重复权益。</td><td>G01–G06,B12,I11</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J07</td><td>打印验收</td><td>报价单、物料手册、进度表三类 PDF；A4 竖/横；字体、页边距、分页、页眉页脚。</td><td>实际文件可交印刷/顾客；无截断、无乱码。</td><td>F08</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J08</td><td>性能与容量</td><td>100 项目 / 1000 报价条目 / 3MB 载荷；首屏时间、接口响应、内存。</td><td>首屏 < 3s；大报价不卡死浏览器。</td><td>A07,I04</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J09</td><td>数据迁移与回滚</td><td>旧数据导入、字段映射、失败回滚、备份恢复演练。</td><td>演练环境可完整恢复；迁移脚本幂等。</td><td>C12,A04</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td><input type="checkbox" class="tick" data-phase="J"></td><td class="id">J10</td><td>上线与监控</td><td>灰度、错误率/延迟告警、备份策略、回滚预案、用户说明书。</td><td>灰度期间无 P0 故障；回滚 10 分钟内可完成。</td><td>J01–J09</td><td><span class="tag p1">P1</span></td></tr>
+</tbody>
+</table>
+
+<h2>阶段交付顺序与门禁</h2>
+<table>
+<thead><tr><th style="width:14%">阶段</th><th style="width:26%">门禁条件</th><th>不通过则不得进入下一阶段的原因</th></tr></thead>
+<tbody>
+<tr><td>A 基础架构</td><td>A05 隔离中间件 + A04 数据库 + A10 审计可用</td><td>后面所有页面都依赖 owner 隔离，先写页面会返工。</td></tr>
+<tr><td>B 账号权限</td><td>B08/B10 权限矩阵服务端生效</td><td>团队、子账号、只读模式都依赖权限裁决。</td></tr>
+<tr><td>C 数据 API</td><td>C01/C06/C08 三个核心模块可用</td><td>页面没有稳定数据源会变成假页面。</td></tr>
+<tr><td>D 全局框架</td><td>D01/D03/D06 导航与项目上下文可用</td><td>15 个页面共享外壳，必须先定。</td></tr>
+<tr><td>E 用户端页面</td><td>E01–E05/E14/E15 通过 + J04 闭环</td><td>报价主流程未通之前不做周边页面。</td></tr>
+<tr><td>F 报价引擎</td><td>F01/F03/F04/F08 通过 + J07 打印验收</td><td>钱算错或 PDF 不能交顾客，项目不可交付。</td></tr>
+<tr><td>G 后台</td><td>G01–G03/G10/G11/G15 可用</td><td>运营与团队配置不到位，上线后无法支撑客户。</td></tr>
+<tr><td>H 小程序</td><td>H10 跨端同步通过 J05</td><td>双端覆盖数据会直接损害信任。</td></tr>
+<tr><td>I 改进项</td><td>I01/I02/I03/I11 关闭</td><td>这四项是 P0 债务，不能带病上线。</td></tr>
+<tr><td>J 上线</td><td>J03 25/25 + J04/J07/J09 通过</td><td>隔离、金额、打印、恢复是四条红线。</td></tr>
+</tbody>
+</table>
+
+<div class="note"><b>统计说明：</b>任务编号 A10 + B12 + C14 + D08 + E16 + F12 + G16 + H10 + I12 + J10 = 120 个可勾选主任务。每个主任务内部还有若干子功能点，均已写在“功能点与交付物”列；顶部统计按主任务计。</div>
+
+<footer>任务清单 v1 · 2026-12-03 · 依据《SHEJIHUB 全站复刻开发需求文档》生成。仅用于独立产品实现，不构成对原站点的复制授权。</footer>
+</div>
+
+<script>
+(function () {
+  function update() {
+    var ticks = Array.prototype.slice.call(document.querySelectorAll('.tick'))
+    var total = ticks.length
+    var done = ticks.filter(function (t) { return t.checked }).length
+    document.getElementById('totalText').textContent = done + ' / ' + total + '（' + (total ? Math.round(done / total * 100) : 0) + '%）'
+    document.getElementById('totalBar').style.width = (total ? done / total * 100 : 0) + '%'
+    var phases = {}
+    ticks.forEach(function (t) {
+      var p = t.getAttribute('data-phase')
+      phases[p] = phases[p] || { total: 0, done: 0 }
+      phases[p].total++
+      if (t.checked) phases[p].done++
+    })
+    Object.keys(phases).forEach(function (p) {
+      var o = phases[p]
+      document.querySelectorAll('[data-prog="' + p + '"]').forEach(function (el) {
+        el.textContent = o.done + ' / ' + o.total
+      })
+      document.querySelectorAll('[data-bar="' + p + '"]').forEach(function (el) {
+        el.style.width = (o.done / o.total * 100) + '%'
+      })
+    })
+    var byPri = { P0: 0, P1: 0, P2: 0 }
+    document.querySelectorAll('.tick').forEach(function (t) {
+      var row = t.closest('tr')
+      var tag = row && row.querySelector('.tag')
+      if (tag && Object.prototype.hasOwnProperty.call(byPri, tag.textContent.trim())) byPri[tag.textContent.trim()]++
+    })
+    document.getElementById('sumP0').textContent = byPri.P0
+    document.getElementById('sumP1').textContent = byPri.P1
+    document.getElementById('sumP2').textContent = byPri.P2
+  }
+  document.addEventListener('change', function (e) { if (e.target && e.target.classList.contains('tick')) update() })
+  update()
+})()
+</script>
+</body>
+</html>

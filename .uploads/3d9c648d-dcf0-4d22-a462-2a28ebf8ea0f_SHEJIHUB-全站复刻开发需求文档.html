@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHEJIHUB 全站复刻开发需求文档</title>
+<style>
+  :root{--paper:#F6F4F0;--surface:#FFFDF8;--ink:#1F1B16;--ink2:#5E554A;--ink3:#7B7266;--line:#E2DED7;--line2:#D1CBC1;--accent:#8C6A43;--accent2:#6F5233;--wash:#F0E9DE;--deep:#1E2A33;--ok:#2F6B54;--warn:#9A5B32;--err:#9B3D3D;--code:#F3F1ED}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.75}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px 90px}
+  header{background:var(--deep);color:#F6F4F0;padding:48px 0 40px;border-bottom:4px solid var(--accent)}
+  header .wrap{padding-bottom:0}
+  .kicker{font-size:12px;letter-spacing:.24em;color:#C9BBA5;margin-bottom:12px}
+  h1{font-size:32px;line-height:1.3;margin:0 0 12px;font-weight:600}
+  .sub{color:#C7D0D6;font-size:15px;max-width:820px;margin:0}
+  .meta{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px}
+  .meta span{font-size:12px;border:1px solid #43535E;padding:5px 10px;color:#D8DEE2}
+  h2{font-size:22px;margin:52px 0 10px;padding-bottom:10px;border-bottom:2px solid var(--ink);font-weight:600}
+  h3{font-size:17px;margin:28px 0 8px;font-weight:600}
+  h4{font-size:15px;margin:18px 0 6px;color:var(--accent2);font-weight:600}
+  p{margin:9px 0}
+  ul,ol{margin:9px 0;padding-left:22px}
+  li{margin:5px 0}
+  .lead{background:var(--surface);border-left:4px solid var(--accent);padding:18px 22px;margin:22px 0}
+  .note{background:var(--wash);border:1px solid #E1D4C1;padding:14px 18px;margin:16px 0;font-size:13px}
+  .risk{background:#FBF1EF;border:1px solid #E9CFC9;padding:14px 18px;margin:16px 0;font-size:13px}
+  .risk b{color:var(--err)}
+  table{width:100%;border-collapse:collapse;background:var(--surface);margin:14px 0;font-size:13px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#EFEBE4;font-weight:600;color:var(--ink)}
+  tbody tr:nth-child(even){background:#FBFAF8}
+  code{font-family:"SFMono-Regular",Consolas,monospace;font-size:12.5px;background:var(--code);padding:1px 5px;border-radius:3px;color:#2C4A5B}
+  pre{background:var(--code);border:1px solid var(--line);border-left:3px solid var(--accent);padding:16px 18px;overflow:auto;margin:14px 0;line-height:1.6;font-size:12.5px}
+  pre code{background:none;padding:0;color:#26323B}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border:1px solid var(--line2);border-radius:3px;color:var(--ink2);background:#fff;margin-right:4px}
+  .tag.p0{color:var(--err);border-color:#DDB9B4}.tag.p1{color:var(--warn);border-color:#DCC3AE}.tag.p2{color:var(--ink2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+  .card{background:var(--surface);border:1px solid var(--line);padding:18px 20px}
+  .card h4{margin-top:0}
+  .num{font-size:12px;color:var(--accent);letter-spacing:.1em}
+  .svgbox{background:var(--surface);border:1px solid var(--line);padding:16px;margin:18px 0;overflow:auto}
+  .svgbox svg{display:block;width:100%;min-width:760px;height:auto}
+  footer{border-top:1px solid var(--line2);margin-top:60px;padding-top:16px;font-size:12px;color:var(--ink3)}
+  @media print{body{background:#fff}.wrap{max-width:none}h2{page-break-after:avoid}table,.card,.svgbox{page-break-inside:avoid}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kicker">REVERSE-ENGINEERED PRODUCT SPEC · 2026-12-02</div>
+  <h1>SHEJIHUB 全站复刻开发需求文档</h1>
+  <p class="sub">面向另一套 AI 的可执行复刻说明：基于对 <code>sjgzt.com</code> 公开页面、静态脚本与公开接口的静态分析，覆盖用户端、运营后台、小程序端、数据模型、接口、权限、计费、公式、已知问题与改进建议。</p>
+  <div class="meta"><span>证据：页面源码 21 份 + 公共脚本 10 份</span><span>范围：用户端 15 页 / 运营后台 13 页 / 小程序 13 页</span><span>用途：复刻参考，不复制代码</span></div>
+</div></header>
+
+<div class="wrap">
+
+<div class="lead"><b>合规边界：</b>目标站点有 ICP 备案与增值电信业务经营许可证，属于商业产品。本文档只记录<b>观察到的功能、页面、字段与接口口径</b>，用于独立实现同类系统；<b>不得复制其 HTML/CSS/JS 源码、品牌标识、图标、文案或图片</b>。实现时请使用自己的设计系统与域名。</div>
+
+<h2>01 · 结论与技术架构</h2>
+<p>它不是传统 SPA，而是一套<strong>多页静态站点 + Express REST API + localStorage 主存储 + 服务端模块同步</strong>的混合架构。页面各自独立，公共脚本注入导航、权限、页脚、埋点与会员条；绝大多数业务数据先在浏览器本地读写，再按需 PUT 到服务器模块。</p>
+
+<div class="svgbox">
+<svg viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SHEJIHUB 技术架构">
+  <rect x="0" y="0" width="1000" height="360" fill="#FFFFFF"/>
+  <text x="500" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#20252B">观察到的技术分层</text>
+  <g stroke="#D1CBC1" fill="#F6F4F0"><rect x="30" y="50" width="280" height="100" rx="4"/><rect x="360" y="50" width="280" height="100" rx="4"/><rect x="690" y="50" width="280" height="100" rx="4"/></g>
+  <text x="170" y="78" text-anchor="middle" font-size="13" font-weight="700">浏览器端（MPA）</text>
+  <text x="170" y="102" text-anchor="middle" font-size="11" fill="#5E554A">page-*.html / admin-*.html</text>
+  <text x="170" y="124" text-anchor="middle" font-size="11" fill="#7B7266">Tailwind browser + FontAwesome + Lucide</text>
+  <text x="500" y="78" text-anchor="middle" font-size="13" font-weight="700">公共脚本层</text>
+  <text x="500" y="102" text-anchor="middle" font-size="11" fill="#5E554A">member-guard / site-footer / nav-href</text>
+  <text x="500" y="124" text-anchor="middle" font-size="11" fill="#7B7266">membership / proj-sync / template-menu / track</text>
+  <text x="830" y="78" text-anchor="middle" font-size="13" font-weight="700">本地数据层</text>
+  <text x="830" y="102" text-anchor="middle" font-size="11" fill="#5E554A">localStorage: deshub_* / dh_* / zb_*</text>
+  <text x="830" y="124" text-anchor="middle" font-size="11" fill="#7B7266">LZString 或 D1: deflate 压缩</text>
+  <g stroke="#8C6A43" stroke-width="1.5" fill="none"><path d="M310 100H356"/><path d="M640 100H686"/></g>
+  <rect x="30" y="190" width="940" height="130" rx="4" fill="#1E2A33" stroke="#8C6A43" stroke-width="2"/>
+  <text x="55" y="218" font-size="13" font-weight="700" fill="#FFFFFF">服务端（Express / nginx / HTTPS）</text>
+  <text x="55" y="244" font-size="11" fill="#C7D0D6">/api/auth/*　登录、短信、换绑、兑换码　/　/api/data/:mod　模块化数据读写　/　/api/quote　报价单</text>
+  <text x="55" y="268" font-size="11" fill="#C7D0D6">/api/team/*　成员与项目共享　/　/api/payment/*　支付下单与轮询　/　/api/upload　图片上传</text>
+  <text x="55" y="292" font-size="11" fill="#C7D0D6">/api/system/*　系统默认、演示数据、模块显隐　/　/api/admin/*　运营后台配置　/　/api/track/visit</text>
+  <text x="55" y="310" font-size="11" fill="#D8BE96">鉴权：Bearer Token（deshub_token）；后台管理员另有 dh_admin_key；子账号权限来自服务端</text>
+</svg>
+</div>
+
+<table>
+<thead><tr><th style="width:20%">层</th><th>具体做法</th></tr></thead>
+<tbody>
+<tr><td>前端</td><td>原生 HTML + 内联/外链脚本；Tailwind browser 版、FontAwesome、Lucide；无前端构建产物；每个页面一次整页导航。</td></tr>
+<tr><td>数据</td><td>localStorage 为主（项目、基价、主材、辅材、供应商、报价、模板、工地清单、用户资料等），登录后通过 <code>/api/data/:mod</code> 与服务端模块同步。</td></tr>
+<tr><td>压缩</td><td>小载荷用 LZString <code>compressToEncodedURIComponent</code>；大载荷用 <code>D1:</code> 前缀 + deflate-raw + base64url（源码注释明确说明 LZString 在多 MB 载荷上有损）。</td></tr>
+<tr><td>鉴权</td><td><code>deshub_token</code> 保存 Bearer token；<code>/api/auth/me</code> 校验；子账号权限服务端下发到 <code>deshub_member_perms</code>，前端守卫只做首屏拦截。</td></tr>
+<tr><td>跨端</td><td>小程序与网页通过同一服务端模块 <code>sitechk</code>（工地清单）同步；报价预览通过 <code>/api/miniapp-open</code> 生成小程序打开链接。</td></tr>
+<tr><td>统计</td><td><code>/api/track/visit</code> 上报 PV，匿名 <code>dh_vid</code> 做当日 UV 去重；后台页与 webdriver 不计。</td></tr>
+</tbody>
+</table>
+
+<h2>02 · 站点地图（全部页面）</h2>
+<h3>2.1 用户端页面（14 个功能页 + 登录入口）</h3>
+<table>
+<thead><tr><th style="width:23%">文件</th><th style="width:18%">栏目</th><th>核心用途</th></tr></thead>
+<tbody>
+<tr><td><code>page-analytics.html</code></td><td>数据看板</td><td>项目/主材/辅材/供应商数量；按项目看预算、成本、利润、成本构成、按工艺分类的基价成本、按分类的主材成本。</td></tr>
+<tr><td><code>page-project-list.html</code></td><td>工程项目</td><td>项目列表；状态分布（已开工/待合作/未施工/已完成）；本月统计；新建、批量复制、搜索、筛选；字段含时间、编号、名称、地址、业主、电话、状态、操作人、交付日期、面积。</td></tr>
+<tr><td><code>page-main-material-quote.html</code></td><td>客户报价</td><td>全案报价/快速报价/套餐报价；房屋结构设置；导入 Excel；导出数据/导入数据；打印预览；按空间或按工艺排列；设计费/管理费/税率；模板方案一/二；实时报价单预览。</td></tr>
+<tr><td><code>page-material-manual.html</code></td><td>物料手册</td><td>全局 LOGO、页脚文字、物料代码颜色；辅材表/主材表；A4 打印预览；手机预览二维码；从项目已用物料生成手册；新建物料表、选物料、数量、供应商信息自动同步。</td></tr>
+<tr><td><code>page-site-manage.html</code></td><td>工地管理</td><td>选工地、开工时间/天数、项目状态、整体进度（13 阶段等权）；工地动态、阶段调整、全部展开；工地问题（已反馈/处理中/待验收/已完成）；照片与小程序同步。</td></tr>
+<tr><td><code>page-gantt.html</code></td><td>进度表</td><td>选工地；开工/完工/总工期；设计阶段可不计入；甘特时间轴；拖动建排期/改起止/整体平移；阶段任务增删改与排序；撤销重做；打印预览与 A4 横向 PDF 导出。</td></tr>
+<tr><td><code>page-quotation.html</code></td><td>基价管理</td><td>工程基价 = 人工费 + 材料费；按项目维护；批量按系数改对外报价；新建项目、存为默认、恢复默认、搜索。</td></tr>
+<tr><td><code>page-main-material.html</code></td><td>主材管理</td><td>对外报价与供货价分别填写，利润=两者之差；供应商联动联系人/电话/地址；批量改价、存默认、恢复默认、搜索。</td></tr>
+<tr><td><code>page-aux-material.html</code></td><td>辅材管理</td><td>常用辅材规格、品牌、参考单价；对外报价 = 供货价格 × 报价系数；批量改价、存默认、恢复默认。</td></tr>
+<tr><td><code>page-supplier.html</code></td><td>供应商管理</td><td>名称、类别、联系人、电话、合作状态、主营范围、地址、门头/照片；统计总数/合作中/潜在/停止合作/关联材料；从供应商直接新增材料并回写主材/辅材。</td></tr>
+<tr><td><code>page-quote-template.html</code></td><td>报价模板</td><td>公式化计算材料费、人工费、损耗、管理费、税费、折扣；应用到客户报价；封面/详情/总价表/分类页格式；颜色、LOGO、背景字、编号、标题自动命名规则；报价说明；费率。</td></tr>
+<tr><td><code>page-accounting.html</code></td><td>工地记账（菜单可隐藏）</td><td>总工程款、已收、回款进度、待收、总支出、毛利/率；收入/支出录入（金额、收款人、阶段、类别、账户、日期、最多 3 张凭证）；收支明细与统计分析；小程序记账入口。</td></tr>
+<tr><td><code>page-settings.html</code></td><td>个人中心</td><td>会员类型与权益、头像/昵称/邮箱/用户 ID、换手机号（短信验证码）、兑换码、企业资料（名称/信用代码/地址）、全部数据 JSON 导出与导入。</td></tr>
+<tr><td><code>page-team.html</code></td><td>团队管理（仅主账号）</td><td>成员席位与项目额度、存储统计；按栏目勾选权限（工程项目/客户报价/报价系统/模板管理/工地管理），读写/只读；客户报价只读成员只能填数量；查看全部项目开关；短信邀请新成员；席位扩容购买。</td></tr>
+<tr><td><code>page-pricing.html</code> / 登录页</td><td>开通会员 / 登录</td><td>试用版/免费版/个人版/团队版与权益对比；二维码支付与状态轮询；手机号验证码登录、微信扫码登录、服务条款与隐私政策。</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 运营后台页面（13 个）</h3>
+<table>
+<thead><tr><th style="width:24%">文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>admin-dashboard.html</code></td><td>仪表盘：总用户（网页/小程序）、小程序访客、今日新增、7 日活跃、PV/UV、今日/累计订单与成交额、近 14 天订单趋势、用户类型分布。</td></tr>
+<tr><td><code>admin-users.html</code></td><td>用户管理：按套餐筛选（试用/免费/个人/团队）、导出、整理用户 ID；字段含注册时间、ID、昵称、最近登录、手机号、会员类型、到期、试用剩余、注册方式；用户详情。</td></tr>
+<tr><td><code>admin-members.html</code></td><td>会员管理：个人/团队/试用会员数、7 天内到期、存储合计；卡片/列表视图；子账号信息。</td></tr>
+<tr><td><code>admin-orders.html</code></td><td>订单管理：今日/累计订单与成交额；按支付方式与状态筛选；订单号/套餐/用户/金额/方式/状态/时间。</td></tr>
+<tr><td><code>admin-codes.html</code></td><td>兑换码：码库与兑换码统计；码库类型（单次/可复用）、会员类型（个人/团队/拓展人员）、有效期 7 天~12 个月、生成数量；追加兑换码。</td></tr>
+<tr><td><code>admin-invite.html</code></td><td>邀请码与推广员：每推广员 1 个专属码、多账号兑换、每账号限 1 次、仅个人版、7/15 天；分佣比例 10%~50%；推广员收益与返佣流水。</td></tr>
+<tr><td><code>admin-banner.html</code></td><td>小程序首页 Banner：最多 10 张，图片 750×260 rpx，标题/副标题叠在左下角。</td></tr>
+<tr><td><code>admin-notice.html</code></td><td>信息发布：公告/活动/更新/维护；仅弹一次或每次进入；生效起止；立即上线。</td></tr>
+<tr><td><code>admin-feedback.html</code></td><td>意见反馈：功能建议/问题反馈/体验吐槽；待处理/已处理；本周新增。</td></tr>
+<tr><td><code>admin-template.html</code></td><td>模板与默认数据：按 <code>module</code> 参数编辑 base/main/aux/proj/quote/manual/catitems/accounting；重新加载、保存到服务器、查看用户端页面。</td></tr>
+<tr><td><code>admin-settings.html</code></td><td>设置：菜单显隐（报价模板/合同/调查表/交付手册/物料手册/工地记账/工地管理/进度表）、密码修改、客服二维码、小程序工作台入口排序与图标。</td></tr>
+<tr><td><code>admin-site.html</code></td><td>后台侧工地管理：与小程序共用 sitechk 数据结构。</td></tr>
+<tr><td><code>admin-gantt.html</code></td><td>后台侧进度表：演示数据仅本机，不跨端同步。</td></tr>
+</tbody>
+</table>
+
+<h3>2.3 小程序页面（从代码引用观察到）</h3>
+<p><code>pages/index/index</code>、<code>pages/projects/projects</code>、<code>pages/quote/quote</code>、<code>pages/quotePreview/quotePreview</code>、<code>pages/baseprice/baseprice</code>、<code>pages/mainmat/mainmat</code>、<code>pages/auxmat/auxmat</code>、<code>pages/supplier/supplier</code>、<code>pages/manual/manual</code>、<code>pages/gantt/gantt</code>、<code>pages/accounting/accounting</code>、<code>pages/delivery/delivery</code>、<code>pages/mine/mine</code>。复刻时小程序可后置，但必须预留 <code>sitechk</code> 与报价预览的链接协议。</p>
+
+<h2>03 · 公共脚本与权限模型</h2>
+<table>
+<thead><tr><th style="width:22%">脚本</th><th>职责与复刻要点</th></tr></thead>
+<tbody>
+<tr><td><code>member-guard.js</code></td><td>首屏前置权限锁：按 <code>deshub_member_owner</code> / <code>deshub_member_perms</code> 将无权限菜单置灰并拦截点击；团队管理对子账号恒禁止；服务端裁决后由 <code>__dhGuardUpdate()</code> 解除旧样式。</td></tr>
+<tr><td><code>site-footer.js</code></td><td>权威权限与页脚：拉取服务端权限、渲染导航与页脚备案信息（站点有 ICP 与公安备案）。</td></tr>
+<tr><td><code>nav-href.js</code></td><td>把导航 <code>&lt;a href&gt;</code> 移到 <code>data-href</code> 并移除 href，点击委托跳转；避免状态栏显示目标 URL。</td></tr>
+<tr><td><code>template-menu.js</code></td><td>模板类菜单显隐：管理员读 <code>/api/admin/template-menu</code>，普通用户读 <code>/api/system/defaults/moduleVisibility</code>，本地缓存 <code>adminTemplateMenu</code>；1500ms 默认兜底。</td></tr>
+<tr><td><code>proj-sync.js</code></td><td>项目跨端同步：先 <code>/api/team/projects</code>，再 <code>/api/system/defaults/proj</code>（失败回退 quote 默认）；按 code/name 合并；本机已填字段优先；删除墓碑 <code>deshub_proj_deleted</code> 防止复活。</td></tr>
+<tr><td><code>membership.js</code> / <code>redeem-bar.js</code> / <code>header-actions.js</code></td><td>会员状态展示、试用倒计时、兑换入口、顶部小程序/意见反馈等动作。</td></tr>
+<tr><td><code>track.js</code></td><td>PV/UV 埋点，排除后台页与 webdriver。</td></tr>
+<tr><td><code>wx-share.js</code></td><td>微信分享与小程序打开链接封装。</td></tr>
+</tbody>
+</table>
+
+<h4>权限键与角色</h4>
+<ul>
+<li><code>site</code> → 工程项目；<code>system</code> → 基价/主材/辅材/供应商；<code>template</code> → 报价模板；<code>analytics</code> → 数据看板；<code>team</code> → 团队管理（仅主账号）。</li>
+<li>工程项目 / 客户报价 / 报价系统 / 模板管理支持 <code>rw</code> / <code>ro</code>；客户报价默认只读，只读成员只能填数量。</li>
+<li>主账号可勾选「可查看全部工程项目」；未勾选的子账号只看分配给自己的工地。</li>
+<li>后台管理员由 <code>dh_admin_key</code> 鉴权，不走团队子账号权限体系。</li>
+</ul>
+
+<h4>套餐与配额（页面原文）</h4>
+<table>
+<thead><tr><th>版本</th><th>价格</th><th>成员</th><th>项目</th><th>CAD 席</th><th>存储</th><th>供应商</th><th>其他</th></tr></thead>
+<tbody>
+<tr><td>免费版</td><td>¥0</td><td>1</td><td>5</td><td>—</td><td>2GB</td><td>5 家</td><td>基础报价与材料库</td></tr>
+<tr><td>个人版</td><td>¥99/年（划线价 ¥199）</td><td>1</td><td>100</td><td>1</td><td>20GB</td><td>不限</td><td>数据看板、自定义 LOGO、物料表导出</td></tr>
+<tr><td>团队版</td><td>¥399/年（划线价 ¥599）</td><td>3（可扩容）</td><td>500</td><td>3</td><td>100GB</td><td>不限</td><td>团队成员与权限设置</td></tr>
+<tr><td>席位扩容</td><td>¥99/席/年</td><td colspan="6">支付后上限立即提升</td></tr>
+</tbody>
+</table>
+
+<h2>04 · 数据模型（观察到 / 推断）</h2>
+<div class="note">字段名来自公开脚本与演示数据的实际 payload；未登录接口不可见的部分按页面表单推断，标注为“推断”。复刻时可自行设计库表，但要保留这些业务字段与口径。</div>
+
+<h4>工程项目（模块 <code>proj</code>）</h4>
+<pre><code>{ time, name, area(地址), size(面积), owner, phone, status,
+  updated, operator, code, delivery, rooms }</code></pre>
+<p>状态：已开工 / 待合作 / 未施工 / 已完成；<code>code</code> 作为跨端合并的唯一键，缺失时回退 <code>name</code>。</p>
+
+<h4>报价条目（演示数据 payload）</h4>
+<pre><code>{
+  id, type, cat, name, unit, qty,
+  price,   // 对外报价单价
+  l,       // 人工费
+  m,       // 材料 / 供货价
+  d        // 工艺做法及材料说明
+}
+spaces: { 房间名: { area, items: [...] } }
+baseSpaces/mainSpaces/modSpaces: 同构，按“基础报价 / 主材报价 / 复合模块”分组
+meta: { buildArea, quoteNo, quoteDate, design, mgmt, tax, project }</code></pre>
+
+<h4>主材 / 辅材 / 基价 / 供应商</h4>
+<table>
+<thead><tr><th>实体</th><th>关键字段</th></tr></thead>
+<tbody>
+<tr><td>主材</td><td>名称、规格型号、单位、供货价、对外报价、品牌、所属分类、关联供应商、备注、图示、环保等级（推断）。利润 = 对外报价 − 供货价。</td></tr>
+<tr><td>辅材</td><td>名称、规格、品牌、单位、供货价、参考单价、对外报价；批量改价系数。</td></tr>
+<tr><td>基价</td><td>项目、工艺分类、人工费、材料费、单位、说明；对外报价 =（人工费 + 材料费）× 报价系数。</td></tr>
+<tr><td>供应商</td><td>名称、供应类别、联系人、电话、合作状态（合作中/潜在/停止合作）、主营范围、地址、门头照片、关联材料数。</td></tr>
+</tbody>
+</table>
+
+<h4>工地清单 <code>sitechk</code> / 记账 / 模板 / 成员 / 订单</h4>
+<ul>
+<li><code>sitechk</code>：13 个施工阶段 → 任务 → 开始时间、施工天数、完成状态、施工记录、问题（已反馈/处理中/待验收/已完成）、照片、顺序；网页与小程序共用，按登录账号同步，整份覆盖式写入。</li>
+<li>记账：工地、总工程款、已收、支出、收款人、施工阶段、费用类别、支出账户（微信/对公/支付宝/现金）、日期、凭证照片（≤3）、备注。</li>
+<li>模板：封面格式、全局颜色、分类标题栏、详情栏、总价表、报价说明、设计费率、管理费率、默认税率、标题自动命名规则。</li>
+<li>成员：姓名、手机号、权限键 + rw/ro、查看全部项目开关、登录日期。</li>
+<li>订单：订单号、套餐、用户、金额、支付方式、状态、下单时间；兑换码库与推广员返佣流水。</li>
+</ul>
+
+<h2>05 · 核心业务规则与公式</h2>
+<table>
+<thead><tr><th style="width:24%">规则</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>基价报价</td><td>对外报价 =（人工费 + 材料费）× 报价系数；支持按统一系数批量重算全部项目。</td></tr>
+<tr><td>主材 / 辅材报价</td><td>对外报价 = 供货价格 × 报价系数；利润 = 对外报价 − 供货价格。</td></tr>
+<tr><td>报价汇总</td><td>每条 = 数量 × 综合单价；一级汇总按空间或按工艺；费率项含设计费率、管理费率、默认税率；报价编号、日期、建筑面积、标题可编辑。</td></tr>
+<tr><td>空间报价</td><td>先设置房屋结构（各空间数量，面积选填）；填 0 表示不含该空间；保存后自动生成对应空间报价栏；面积填了以后地坪类项目数量自动带入，可再改。</td></tr>
+<tr><td>Excel 导入</td><td>仅识别“空间 / 项目名称 / 数量”三列；封面、日期、税率、总价表、主材等忽略；浏览器内处理，不出网。</td></tr>
+<tr><td>模板自动命名</td><td>按分类标题栏文字匹配关键词，命中后改写右上角标题（如含“拆除”→“拆改工程报价清单”）。</td></tr>
+<tr><td>物料手册</td><td>从项目已用物料生成主材/辅材表；供应商联系人/电话/地址自动同步；A4 打印与手机预览。</td></tr>
+<tr><td>进度表</td><td>13 阶段等权计算整体进度；设计阶段可不计入；拖动更新排期；A4 横向 PDF 导出，不含编辑按钮。</td></tr>
+<tr><td>跨端合并</td><td>按 code 优先、name 兜底合并；本地已填字段不被服务器默认值覆盖；墓碑删除项不复活；同一工地避免两端同时编辑（后保存整份覆盖）。</td></tr>
+<tr><td>演示数据</td><td>演示项目的编辑只保存在本账号本机，不推云端、不跨账号共享。</td></tr>
+</tbody>
+</table>
+
+<h2>06 · 接口清单</h2>
+<table>
+<thead><tr><th style="width:30%">端点</th><th style="width:12%">方法</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>/api/auth/me</code></td><td>GET</td><td>当前登录态，Bearer；未登录返回 <code>{ok:false,msg:'未登录'}</code>。</td></tr>
+<tr><td><code>/api/auth/sms/send</code> / <code>/verify</code></td><td>POST</td><td>短信验证码发送与校验（登录、换绑手机、邀请成员）。</td></tr>
+<tr><td><code>/api/auth/phone/change</code></td><td>POST</td><td>换绑手机号，需新号码验证码。</td></tr>
+<tr><td><code>/api/auth/profile</code></td><td>POST</td><td>头像、昵称、邮箱等资料更新。</td></tr>
+<tr><td><code>/api/auth/redeem</code></td><td>POST</td><td>兑换码兑换会员权益。</td></tr>
+<tr><td><code>/api/data/:mod</code></td><td>GET / PUT</td><td>模块化数据读写；观察到模块 <code>proj/base/main/aux/supplier/qstyle/mused/sitechk</code>；Bearer 鉴权。</td></tr>
+<tr><td><code>/api/data/all</code></td><td>GET</td><td>一次性读取全部模块；未登录 <code>needLogin</code>。</td></tr>
+<tr><td><code>/api/quote</code> / <code>/api/quote?id=</code></td><td>GET / POST</td><td>报价单读取与保存；大载荷可能走 D1 压缩。</td></tr>
+<tr><td><code>/api/team/members</code> / <code>/api/team/my-perms</code> / <code>/api/team/projects</code></td><td>GET/POST</td><td>成员管理、我的权限、团队共享项目。</td></tr>
+<tr><td><code>/api/payment/create</code> / <code>/api/payment/status?orderId=</code></td><td>POST / GET</td><td>微信/支付宝下单二维码与支付状态轮询。</td></tr>
+<tr><td><code>/api/upload</code></td><td>POST</td><td>图片上传，自动压缩。</td></tr>
+<tr><td><code>/api/miniapp-open?page=&amp;query=&amp;force=</code></td><td>GET</td><td>生成打开小程序的链接（报价预览、物料手册等）。</td></tr>
+<tr><td><code>/api/system/demo-case</code></td><td>GET</td><td>演示工程与演示报价 payload（约 3.4MB，D1 压缩）。</td></tr>
+<tr><td><code>/api/system/defaults/:mod</code></td><td>GET / POST</td><td>系统默认数据；后台“保存到服务器”写入；用户端拉取合并。</td></tr>
+<tr><td><code>/api/system/defaults/moduleVisibility</code></td><td>GET</td><td>公开菜单显隐配置，观察到 8 个键。</td></tr>
+<tr><td><code>/api/admin/template-menu</code></td><td>GET</td><td>管理员读取完整模板菜单配置。</td></tr>
+<tr><td><code>/api/track/visit</code></td><td>POST</td><td>PV/UV 埋点。</td></tr>
+</tbody>
+</table>
+
+<h2>07 · 本地存储键（复刻时不必同名，但语义必须保留）</h2>
+<pre><code>账号/权限：deshub_token, deshub_user, deshub_member_owner, deshub_member_perms,
+           deshub_view_all_projects, dh_admin_key, dh_team_member, dh_team_libs
+业务模块：deshub_base_prices, deshub_main_materials, deshub_aux_materials,
+           deshub_suppliers, deshub_site_checklist, zb_projects, dh_quote_pages_by_project,
+           dh_quote_templates, dh_quote_tpl_by_project, dh_manual_sheets, dh_mused_by_project
+界面状态：deshub_current_project, deshub_admin_site_pid, deshub_admin_gantt_pid,
+           dh_active_panel, dh_quote_arrange, dh_sheet_order, dh_category_cols
+会员/统计：dh_plan, dh_plan_expire, dh_paid_plan, dh_paid_expire, dh_vid, dh_user_profile</code></pre>
+
+<h2>08 · 已知问题与改进建议</h2>
+<table>
+<thead><tr><th style="width:8%">优先级</th><th style="width:24%">问题</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><span class="tag p0">P0</span></td><td>localStorage 是主存储，清缓存即丢数据；导出 JSON 是唯一备份</td><td>服务端数据库为唯一可信源，本地只做缓存；提供自动云备份与恢复；写操作先落服务端再回写本地。</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>工地清单“后保存整份覆盖”，双端同时编辑会丢数据</td><td>改为字段级 patch + 版本号/updatedAt 乐观锁；冲突时展示差异让用户选择。</td></tr>
+<tr><td><span class="tag p0">P0</span></td><td>前端权限守卫靠 localStorage 缓存，服务端裁决才纠正</td><td>权限完全由服务端返回并在路由守卫前校验；敏感接口服务端强制按 ownerId/role 过滤，前端只做展示。</td></tr>
+<tr><td><span class="tag p1">P1</span></td><td>演示数据 3.4MB，且 D1/LZ 双压缩并存</td><td>演示数据按需分页加载；统一一种压缩或改为 JSON 分片；加大小上限与校验。</td></tr>
+<tr><td><span class="tag p1">P1</span></td><td>报价页面同时存在全案/快速/套餐三模式、按空间/按工艺两排序、两模板方案</td><td>收敛为“一个报价单 + 可切换视图”，避免同源数据多套渲染逻辑。</td></tr>
+<tr><td><span class="tag p1">P1</span></td><td>报价模板样式字段极多且命名混乱（dh_cover_* / dh_detail_* / dh_global_*）</td><td>统一为一份版本化“样式配置对象”，带 schema 与迁移脚本。</td></tr>
+<tr><td><span class="tag p1">P1</span></td><td>无报价版本、无审计、无客户确认链路</td><td>每次发客户生成版本快照；客户确认链接；变更走签证单，不回改历史。</td></tr>
+<tr><td><span class="tag p1">P1</span></td><td>成本口径分散：基价 l/m、主材供货价、辅材参考价，成本构成页注明“辅材未单列”</td><td>统一成本字典：人工费、材料费、设备费、外协费、管理费；所有报价行必须携带成本价。</td></tr>
+<tr><td><span class="tag p2">P2</span></td><td>界面 slop：彩色描边图标、四色强调、试用徽章、多枚顶部徽章、空图表占位</td><td>暖中性单一强调色；一组线性图标；徽章只留一个；空态给明确引导；图表用真实数据。</td></tr>
+<tr><td><span class="tag p2">P2</span></td><td>批量改价只有“统一系数”，没有价目表版本与生效范围</td><td>支持地区价目表、版本生效日期、按分类/供应商改价与预览影响。</td></tr>
+<tr><td><span class="tag p2">P2</span></td><td>PDF 依赖浏览器打印对话框，尺寸与按钮剔除靠打印样式</td><td>服务端生成 PDF，模板固定、页眉页脚可控；导出结果与预览一致。</td></tr>
+<tr><td><span class="tag p2">P2</span></td><td>团队权限粒度到栏目 + 读写，但没有字段级与项目级分配界面证据</td><td>补项目成员分配、字段级权限（如隐藏成本/供货价）与操作审计。</td></tr>
+<tr><td><span class="tag p2">P2</span></td><td>套餐价格与配额写死在页面，扩容支付后“立即提升”缺少服务端校验证据</td><td>套餐与权益服务端下发，前端只展示；支付回调幂等，权益变更写审计。</td></tr>
+</tbody>
+</table>
+
+<h2>09 · 复刻实施计划（给另一套 AI）</h2>
+<ol>
+<li><b>先定架构，不要照搬 MPA。</b>建议 Vue 3 + Vite（或 React）+ 服务端 REST + 数据库；登录态用 httpOnly Cookie 或 Bearer；所有业务查询服务端注入 ownerId/tenantId。</li>
+<li><b>按优先级落地页面。</b>P0：登录/账号、工程项目、客户报价（按空间）、基价/主材/辅材/供应商、数据看板；P1：报价模板、物料手册、工地管理、进度表、记账；P2：团队/会员/支付/运营后台/小程序。</li>
+<li><b>先建数据模型再写页面。</b>至少实现：Project、Quote（含 spaces/items/totals/meta）、PriceBookItem（l/m/price）、Material、Supplier、SiteChecklist、Ledger、QuoteTemplate、Member、Order、RedeemCode。</li>
+<li><b>实现三条公式引擎。</b>基价公式、主材/辅材系数公式、报价空间汇总与费率；所有金额服务端 round(2)，前端只展示。</li>
+<li><b>实现导出。</b>先 PDF（服务端模板化），再 Excel；Excel 导入只取三列口径，保留“不识别封面/税率/总价表”的规则。</li>
+<li><b>实现权限与套餐。</b>权限键 site/system/template/analytics/team + rw/ro；套餐配额服务端裁决；子账号不可访问团队管理。</li>
+<li><b>实现跨端同步。</b>sitechk 与报价预览接口；用版本号与 patch 替代整份覆盖；演示数据独立命名空间。</li>
+<li><b>验收标准。</b>两个账号数据互不可见；子账号只读状态不能改价；报价换模板/费率后金额正确；Excel 导入只写三列；工地清单两端修改不丢数据；PDF 与预览一致；非登录访问业务接口返回 401。</li>
+</ol>
+
+<h2>10 · 证据文件与限制</h2>
+<p>本轮抓取并保存在 <code>wholehome/reference/unslop/</code>：</p>
+<ul>
+<li><code>pages/</code>：14 个用户页 + 13 个运营后台页 + page-accounting，共 21 份页面源码；</li>
+<li><code>js/</code>：member-guard、nav-href、membership、header-actions、proj-sync、template-menu、site-footer、redeem-bar、track、wx-share 共 10 份公共脚本；</li>
+<li><code>sjgzt-analytics.png</code>：数据看板实际渲染截图；</li>
+<li>公开接口响应：demo-case、defaults/proj、defaults/moduleVisibility、auth/me、data/all 的实测返回。</li>
+</ul>
+<p><b>限制：</b>未登录状态下无法看到真实业务数据与后台内部逻辑；接口请求体未逐项实测，仅按脚本调用推断；小程序源码不可见，只能从 URL 协议与共享模块名推断。复刻时请把“推断”部分当作需求草案，用真实业务逻辑校验。</p>
+
+<footer>文档版本 v1 · 2026-12-02 · 内部产品研究与需求梳理用途。所有品牌与站点权利归原权利人；本文档不构成复制授权。</footer>
+</div>
+</body>
+</html>

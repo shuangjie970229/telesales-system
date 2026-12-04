@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --paper: #f6f4f0;
+    --surface: #fffdf8;
+    --ink: #1f1b16;
+    --ink2: #5e554a;
+    --ink3: #7b7266;
+    --line: #e2ded7;
+    --line2: #d1cbc1;
+    --accent: #8c6a43;
+    --accent2: #6f5233;
+    --wash: #f0e9de;
+    --deep: #1e2a33;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  ::selection {
+    background: #e8dccb;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  .money {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    @apply font-mono text-[13px];
+  }
+
+  .field {
+    @apply w-full h-9 px-3 bg-surface border border-line2 text-ink text-sm outline-none transition-colors;
+    border-radius: 2px;
+  }
+
+  .field:focus {
+    @apply border-accent;
+    box-shadow: 0 0 0 3px rgba(140, 106, 67, 0.12);
+  }
+
+  .field:disabled {
+    @apply bg-paper text-ink3 cursor-not-allowed;
+  }
+
+  .field-sm {
+    @apply h-8 px-2 text-[13px];
+  }
+
+  .label {
+    @apply block text-[12px] text-ink2 mb-1 tracking-wide;
+  }
+
+  .card {
+    @apply bg-surface border border-line;
+    border-radius: 2px;
+  }
+
+  .card-head {
+    @apply flex items-center justify-between gap-3 px-4 py-3 border-b border-line;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-sm border transition-colors select-none;
+    border-radius: 2px;
+  }
+
+  .btn-primary {
+    @apply btn bg-deep text-paper border-deep hover:bg-[#26343f];
+  }
+
+  .btn-accent {
+    @apply btn bg-accent text-white border-accent hover:bg-accent2;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-ink2 border-line2 hover:border-ink3 hover:text-ink;
+  }
+
+  .btn-danger {
+    @apply btn bg-transparent text-err border-[#DDB9B4] hover:bg-[#FBF1EF];
+  }
+
+  .btn-sm {
+    @apply h-8 px-2.5 text-[13px];
+  }
+
+  .btn:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  .chip {
+    @apply inline-flex items-center h-6 px-2 text-[12px] border border-line2 text-ink2 bg-surface;
+    border-radius: 2px;
+  }
+
+  .table {
+    @apply w-full border-collapse text-[13px];
+  }
+
+  .table th {
+    @apply text-left font-medium text-ink2 bg-[#EFEBE4] border border-line px-2.5 py-2 whitespace-nowrap;
+  }
+
+  .table td {
+    @apply border border-line px-2.5 py-2 align-top;
+  }
+
+  .table tbody tr:nth-child(even) {
+    background: #fbfaf8;
+  }
+
+  .table tbody tr:hover {
+    background: #f7f3ec;
+  }
+}
+
+/* 尺寸线：签名细节，用于页头与分节 */
+.dim {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink3);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.dim i {
+  display: block;
+  height: 1px;
+  background: var(--line2);
+  flex: 1;
+}
+
+.dim i.tick {
+  flex: none;
+  width: 1px;
+  height: 9px;
+  background: var(--line2);
+}
+
+/* 打印体系 */
+.print-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  background: #fff;
+  padding: 14mm 14mm 16mm;
+  box-shadow: 0 1px 0 0 #e2ded7;
+}
+
+.print-sheet.landscape {
+  width: 297mm;
+  min-height: 210mm;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  .avoid-break {
+    page-break-inside: avoid;
+  }
+}
